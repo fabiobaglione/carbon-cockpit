@@ -44,7 +44,8 @@ export type LogEntry = { at: number; dir: "in" | "out"; message: unknown };
 async function get<T>(url: string): Promise<T> {
   const res = await fetch(url);
   const body = await res.json();
-  if (!res.ok) throw new Error((body as { error?: string }).error ?? `request failed: ${res.status}`);
+  if (!res.ok)
+    throw new Error((body as { error?: string }).error ?? `request failed: ${res.status}`);
   return body as T;
 }
 

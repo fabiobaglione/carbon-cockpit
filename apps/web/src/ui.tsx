@@ -8,13 +8,25 @@ export const FAN_NAMES: Record<string, string> = {
 };
 
 /** A main island that sits in a wrapping row. Its title and children stack inside the padded content. */
-export function Group(props: { title: string; action?: JSX.Element; children?: JSX.Element; wide?: boolean; primary?: boolean }) {
+export function Group(props: {
+  title: string;
+  action?: JSX.Element;
+  children?: JSX.Element;
+  wide?: boolean;
+  primary?: boolean;
+}) {
   return (
-    <Island as="section" class={props.wide ? "group wide" : props.primary ? "group primary" : "group"} aria-label={props.title}>
+    <Island
+      as="section"
+      class={props.wide ? "group wide" : props.primary ? "group primary" : "group"}
+      aria-label={props.title}
+    >
       <IslandContent>
         <Stack gap="3">
           <Stack direction="row" justify="between" align="center" gap="2">
-            <Text as="h2" size="md" weight="semibold">{props.title}</Text>
+            <Text as="h2" size="md" weight="semibold">
+              {props.title}
+            </Text>
             {props.action}
           </Stack>
           {props.children}
@@ -38,7 +50,9 @@ export function Row(props: { name: string; value: unknown }) {
 export function Raw(props: { children?: JSX.Element }) {
   return (
     <Island variant="inset">
-      <IslandContent as="pre" padding="3" class="raw">{props.children}</IslandContent>
+      <IslandContent as="pre" padding="3" class="raw">
+        {props.children}
+      </IslandContent>
     </Island>
   );
 }
@@ -49,9 +63,15 @@ export function Tile(props: { name: string; value: string; hint?: string }) {
     <Island>
       <IslandContent padding="3">
         <Stack gap="0.5">
-          <Text tone="muted" size="xs">{props.name}</Text>
-          <Text class="value" size="lg" weight="semibold">{props.value}</Text>
-          <Text tone="muted" size="xs">{props.hint ?? "\xa0"}</Text>
+          <Text tone="muted" size="xs">
+            {props.name}
+          </Text>
+          <Text class="value" size="lg" weight="semibold">
+            {props.value}
+          </Text>
+          <Text tone="muted" size="xs">
+            {props.hint ?? "\xa0"}
+          </Text>
         </Stack>
       </IslandContent>
     </Island>

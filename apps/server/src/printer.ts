@@ -40,7 +40,12 @@ export interface Printer {
   stop(): void;
 }
 
-type Pending = { cmd: number; resolve: (data: unknown) => void; reject: (err: Error) => void; timer: NodeJS.Timeout };
+type Pending = {
+  cmd: number;
+  resolve: (data: unknown) => void;
+  reject: (err: Error) => void;
+  timer: NodeJS.Timeout;
+};
 
 export class SdcpPrinter implements Printer {
   #ip: string;
@@ -90,11 +95,19 @@ export class SdcpPrinter implements Printer {
   request(cmd: number, data: Record<string, unknown> = {}, timeoutMs = 5000): Promise<unknown> {
     const ws = this.#ws;
     const id = this.#mainboardId;
-    if (!ws || ws.readyState !== WebSocket.OPEN || !id) return Promise.reject(new Error("printer not connected"));
+    if (!ws || ws.readyState !== WebSocket.OPEN || !id)
+      return Promise.reject(new Error("printer not connected"));
     const requestId = randomUUID().replaceAll("-", "");
     const message = {
       Id: randomUUID().replaceAll("-", ""),
-      Data: { Cmd: cmd, Data: data, RequestID: requestId, MainboardID: id, TimeStamp: Math.floor(Date.now() / 1000), From: 0 },
+      Data: {
+        Cmd: cmd,
+        Data: data,
+        RequestID: requestId,
+        MainboardID: id,
+        TimeStamp: Math.floor(Date.now() / 1000),
+        From: 0,
+      },
       Topic: `sdcp/request/${id}`,
     };
     return new Promise((resolve, reject) => {
@@ -147,7 +160,12 @@ export class SdcpPrinter implements Printer {
   }
 
   #onMessage(raw: string) {
-    let msg: { Status?: unknown; Attributes?: unknown; Topic?: string; Data?: { RequestID?: string; Data?: unknown } };
+    let msg: {
+      Status?: unknown;
+      Attributes?: unknown;
+      Topic?: string;
+      Data?: { RequestID?: string; Data?: unknown };
+    };
     try {
       msg = JSON.parse(raw);
     } catch {
@@ -170,7 +188,14 @@ export class SdcpPrinter implements Printer {
   }
 }
 
-export type Discovered = { Name?: string; MachineName?: string; MainboardIP?: string; MainboardID: string; FirmwareVersion?: string; ProtocolVersion?: string };
+export type Discovered = {
+  Name?: string;
+  MachineName?: string;
+  MainboardIP?: string;
+  MainboardID: string;
+  FirmwareVersion?: string;
+  ProtocolVersion?: string;
+};
 
 /**
  * Send the SDCP discovery probe and collect replies for `timeoutMs`.
@@ -194,7 +219,8 @@ export function discover(address: string, timeoutMs = 2000): Promise<Discovered[
     socket.on("message", (buf, rinfo) => {
       try {
         const data = JSON.parse(buf.toString()).Data;
-        if (typeof data?.MainboardID === "string") found.set(data.MainboardID, { MainboardIP: rinfo.address, ...data });
+        if (typeof data?.MainboardID === "string")
+          found.set(data.MainboardID, { MainboardIP: rinfo.address, ...data });
       } catch {
         // ignore unrelated datagrams
       }
@@ -209,7 +235,14 @@ export function discover(address: string, timeoutMs = 2000): Promise<Discovered[
 /** Stand-in used when PRINTER_IP is not set. */
 export class NoPrinter implements Printer {
   snapshot(): PrinterSnapshot {
-    return { configured: false, connected: false, mainboardId: null, statusAt: null, status: null, attributes: null };
+    return {
+      configured: false,
+      connected: false,
+      mainboardId: null,
+      statusAt: null,
+      status: null,
+      attributes: null,
+    };
   }
   request(): Promise<unknown> {
     return Promise.reject(new Error("printer not connected"));

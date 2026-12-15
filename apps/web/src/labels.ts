@@ -1,4 +1,11 @@
-export const MACHINE_STATUS = ["Idle", "Printing", "File transferring", "Calibrating", "Device testing", "Leveling"];
+export const MACHINE_STATUS = [
+  "Idle",
+  "Printing",
+  "File transferring",
+  "Calibrating",
+  "Device testing",
+  "Leveling",
+];
 
 // From the SDCP spec. The Centauri may report other values: the UI shows unknown ones as numbers.
 export const PRINT_STATUS = [
@@ -32,7 +39,9 @@ export const label = (names: string[], n: number | undefined) =>
 
 // SDCP has no progress field: derive the percentage from the layer counts.
 // Firmware V1.4.49 does send `Progress` (percent); fall back to layers.
-export function progress(info: { CurrentLayer?: number; TotalLayer?: number; Progress?: number } | undefined) {
+export function progress(
+  info: { CurrentLayer?: number; TotalLayer?: number; Progress?: number } | undefined,
+) {
   if (info?.Progress !== undefined) return info.Progress;
   const total = info?.TotalLayer ?? 0;
   return total > 0 ? Math.min(100, ((info?.CurrentLayer ?? 0) / total) * 100) : 0;
