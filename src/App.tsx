@@ -8,13 +8,17 @@ import {
   Spinner,
   Stack,
   Text,
+  TextField,
+  Dialog,
+  DialogPanelContent,
+  DialogPanelFooter,
 } from "@codeui/solid";
 import type { JSX } from "@solidjs/web";
-import { createSignal, For, onSettled, Show } from "solid-js";
+import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import "@codeui/solid/obsidian.css";
 import "./index.css";
 import { unwrap } from "./unwrap.ts";
-import { getCanvas, getMessages, getPrinter, getVideo } from "./api.ts";
+import { getCanvas, getMessages, getPrinter, getVideo, setPrinterIp } from "./api.ts";
 import { type Canvas, type LogEntry, type PrinterSnapshot } from "./types";
 import { FAN_NAMES, Group, Raw, Row, Tile } from "./ui";
 import { fmt, json, label, MACHINE_STATUS, PRINT_ERROR, PRINT_STATUS, progress } from "./labels";
@@ -112,11 +116,71 @@ function CanvasTrays(props: { canvas: Canvas }) {
   );
 }
 
+function Settings(props: { open: boolean; ip: string; onClose: () => void; onSaved: () => void }) {
+  // Null until the user types, so the field starts from the current address.
+  const [draft, setDraft] = createSignal<string | null>(null);
+  const [error, setError] = createSignal("");
+  const [saving, setSaving] = createSignal(false);
+  const close = () => {
+    setDraft(null);
+    setError("");
+    props.onClose();
+  };
+  const save = async (event: SubmitEvent) => {
+    event.preventDefault();
+    if (saving()) return;
+    setSaving(true);
+    setError("");
+    try {
+      await unwrap(setPrinterIp(draft() ?? props.ip));
+      close();
+      props.onSaved();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setSaving(false);
+    }
+  };
+  return (
+    <Dialog open={props.open} onOpenChange={(open) => !open && close()} size="xs" title="Settings">
+      <form onSubmit={save}>
+        <DialogPanelContent>
+          <TextField
+            label="Printer IP address"
+            placeholder="192.168.1.50"
+            autocomplete="off"
+            spellcheck={false}
+            value={draft() ?? props.ip}
+            onChange={(value) => {
+              setDraft(value);
+              setError("");
+            }}
+            validationState={error() ? "invalid" : "valid"}
+            errorMessage={error()}
+          />
+        </DialogPanelContent>
+        <DialogPanelFooter>
+          <Button type="button" variant="secondary" onClick={close}>
+            Cancel
+          </Button>
+          <Button type="submit" variant="primary" disabled={saving()}>
+            Save
+          </Button>
+        </DialogPanelFooter>
+      </form>
+    </Dialog>
+  );
+}
+
 export default function App() {
+  const [showSettings, setShowSettings] = createSignal(false);
   const [printer, setPrinter] = createSignal<PrinterSnapshot | null>(null);
   const [error, setError] = createSignal("");
   const [messages, setMessages] = createSignal<LogEntry[]>([]);
   const [showMessages, setShowMessages] = createSignal(false);
+  // The camera and CANVAS load once, so they remount per connected printer.
+  const link = createMemo(() => (printer()?.connected ? printer()!.ip : null));
+  const links = createMemo(() => (link() ? [link()] : []));
 
   const refresh = async () => {
     try {
@@ -162,10 +226,23 @@ export default function App() {
               <Badge tone={p().connected ? "success" : "neutral"}>
                 {!p().configured ? "Not configured" : p().connected ? "Connected" : "Connecting…"}
               </Badge>
+              <Button size="sm" onClick={() => setShowSettings(true)}>
+                Settings
+              </Button>
             </Stack>
           )}
         </Show>
       </header>
+
+      <Settings
+        open={showSettings()}
+        ip={printer()?.ip ?? ""}
+        onClose={() => setShowSettings(false)}
+        onSaved={() => {
+          setMessages([]);
+          void refresh();
+        }}
+      />
 
       <Island as="main" class="shell" aria-label="Printer">
         <IslandContent padding="3">
@@ -184,7 +261,12 @@ export default function App() {
                 <div class="grid">
                   <Show when={!p().configured}>
                     <Group title="Configuration" wide>
-                      <Text tone="muted">PRINTER_IP is not set on the server.</Text>
+                      <Stack gap="3" align="start">
+                        <Text tone="muted">Set the IP address of your printer to connect.</Text>
+                        <Button variant="primary" onClick={() => setShowSettings(true)}>
+                          Set printer IP
+                        </Button>
+                      </Stack>
                     </Group>
                   </Show>
 
@@ -313,11 +395,15 @@ export default function App() {
                     )}
                   </Show>
 
-                  <Probe
-                    title="CANVAS"
-                    load={() => unwrap(getCanvas())}
-                    render={(c) => <CanvasTrays canvas={c as Canvas} />}
-                  />
+                  <For each={links()}>
+                    {() => (
+                      <Probe
+                        title="CANVAS"
+                        load={() => unwrap(getCanvas())}
+                        render={(c) => <CanvasTrays canvas={c as Canvas} />}
+                      />
+                    )}
+                  </For>
                 </div>
               )}
             </Show>
@@ -326,19 +412,30 @@ export default function App() {
       </Island>
 
       <div class="grid">
-        <Probe
-          title="Camera"
-          wide
-          load={() => unwrap(getVideo())}
-          render={(v) => {
-            const url = (v as { VideoUrl?: string }).VideoUrl;
-            return url ? (
-              <img class="camera" src={url} alt="Live camera feed" />
-            ) : (
-              <Text tone="muted">No camera feed.</Text>
-            );
-          }}
-        />
+        <For
+          each={links()}
+          fallback={
+            <Group title="Camera" wide>
+              <Text tone="muted">Printer not connected.</Text>
+            </Group>
+          }
+        >
+          {() => (
+            <Probe
+              title="Camera"
+              wide
+              load={() => unwrap(getVideo())}
+              render={(v) => {
+                const url = (v as { VideoUrl?: string }).VideoUrl;
+                return url ? (
+                  <img class="camera" src={url} alt="Live camera feed" />
+                ) : (
+                  <Text tone="muted">No camera feed.</Text>
+                );
+              }}
+            />
+          )}
+        </For>
         <Group
           title="Message log"
           wide
