@@ -1,4 +1,4 @@
-export const MACHINE_STATUS = ["Idle", "Printing", "File transferring", "Calibrating", "Device testing"];
+export const MACHINE_STATUS = ["Idle", "Printing", "File transferring", "Calibrating", "Device testing", "Leveling"];
 
 // From the SDCP spec. The Centauri may report other values: the UI shows unknown ones as numbers.
 export const PRINT_STATUS = [

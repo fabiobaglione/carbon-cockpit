@@ -36,7 +36,7 @@ Upload: `POST http://<ip>:3030/uploadFile/upload`, multipart, 1 MB chunks, with 
 
 ## Status (`sdcp/status/<id>`, key `Status`)
 
-`CurrentStatus` is an array of machine states: 0 idle, 1 printing, 2 file transfer, 3 calibrating (exposure test on resin printers), 4 device self-check. `PreviousStatus` is a single number.
+`CurrentStatus` is an array of machine states: 0 idle, 1 printing, 2 file transfer, 3 calibrating (exposure test on resin printers), 4 device self-check, 5 bed leveling (seen on firmware V1.4.49 while the printer levelled the hotbed: `CurrentStatus: [5]`, `PrintInfo.Status` 0, bed target 60 °C, nozzle target 180 °C). `PreviousStatus` is a single number.
 
 The FDM fields are `TempOfNozzle`, `TempTargetNozzle`, `TempOfHotbed`, `TempTargetHotbed`, `TempOfBox`, `TempTargetBox`, `CurrenCoord` (a string `"x,y,z"`), `CurrentFanSpeed` (`ModelFan`, `AuxiliaryFan`, `BoxFan`), `LightStatus.SecondLight`, `RgbLight`, `ZOffset` and `PrintSpeed`.
 
