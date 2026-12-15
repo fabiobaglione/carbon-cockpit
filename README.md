@@ -36,6 +36,14 @@ pnpm build
 pnpm start   # serves the UI and the server functions on PORT (default 3000)
 ```
 
+## Desktop app (Linux)
+
+```sh
+pnpm appimage   # builds release/CarbonCockpit-x86_64.AppImage
+```
+
+Building needs Linux x86_64 with Bun, gcc, binutils, zstd and curl. Running it needs `webkit2gtk-4.1` from your distribution.
+
 ## Status
 
 The UI only reads from the printer. Control commands are not implemented yet. The server has no authentication, so keep it on a trusted network (it binds to `127.0.0.1` by default).

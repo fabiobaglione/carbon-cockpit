@@ -7,6 +7,7 @@
   "scripts": {
     "dev": "node --env-file-if-exists=.env node_modules/vite/bin/vite.js",
     "build": "vite build",
+    "appimage": "sh desktop/build-appimage.sh",
     "start": "node --env-file-if-exists=.env dist/server/node.js",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
