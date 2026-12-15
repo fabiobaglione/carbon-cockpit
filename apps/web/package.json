@@ -10,13 +10,13 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
-    "@codeui/solid": "^0.6.1",
+    "@codeui/solid": "^0.9.1",
     "@solidjs/web": "^2.0.5",
     "solid-js": "^2.0.5"
   },
   "devDependencies": {
     "@solidjs/vite-plugin": "^3.0.1",
     "typescript": "^7.0.2",
-    "vite": "^8.4.2"
+    "vite": "^8.4.4"
   }
 }

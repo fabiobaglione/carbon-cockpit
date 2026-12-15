@@ -1,5 +1,7 @@
 packages:
   - apps/*
+minimumReleaseAgeExclude:
+  - vite@8.4.4
 permissions:
   '@solidjs/web':
     skills: true
