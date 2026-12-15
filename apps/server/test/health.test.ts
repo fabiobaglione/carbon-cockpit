@@ -36,6 +36,14 @@ describe("api", () => {
     expect((await buildApp().inject("/api/printer/video")).statusCode).toBe(503);
   });
 
+  it("asks the printer for the CANVAS trays", async () => {
+    const requests: Array<[number, unknown]> = [];
+    const res = await buildApp({ printer: stub(requests) }).inject("/api/printer/canvas");
+    expect(res.statusCode).toBe(200);
+    expect(requests).toEqual([[324, undefined]]);
+    expect((await buildApp().inject("/api/printer/canvas")).statusCode).toBe(503);
+  });
+
   it("has no routes that change the printer", async () => {
     const res = await buildApp({ printer: stub([]) }).inject({ method: "POST", url: "/api/printer/stop" });
     expect(res.statusCode).toBe(404);

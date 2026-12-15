@@ -13,6 +13,8 @@ const LOG_LIMIT = 200;
 export const Cmd = {
   RefreshStatus: 0,
   RefreshAttributes: 1,
+  /** CANVAS (multi-filament unit) tray list. Community-documented, not yet checked on our printer. */
+  Canvas: 324,
   VideoStream: 386,
 } as const;
 

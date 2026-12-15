@@ -31,6 +31,15 @@ export const printerRoutes = (printer: Printer): FastifyPluginAsyncTypebox => as
     }
   });
 
+  // CANVAS trays, on demand only: Cmd 324 is unverified on our firmware, so it is never polled.
+  app.get("/printer/canvas", { schema: { response: { 200: Type.Any(), 503: Failure } } }, async (_req, reply) => {
+    try {
+      return await printer.request(Cmd.Canvas);
+    } catch (e) {
+      return reply.code(503).send({ error: String(e instanceof Error ? e.message : e) });
+    }
+  });
+
   // Find printers on the LAN, to learn the IP and mainboard id.
   app.get(
     "/discover",

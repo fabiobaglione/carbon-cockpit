@@ -29,6 +29,7 @@ Sources: the official spec (<https://github.com/cbd-tech/SDCP-Smart-Device-Contr
 | 258 | List files | `{ Url: "/usb/" or "/local/" }`; entries have `name`, `type` (0 folder, 1 file) |
 | 259 | Delete files | `{ FileList: [], FolderList: [] }` |
 | 320 / 321 | History ids / task details | `{ Id: [] }` for 321 |
+| 324 | CANVAS trays (multi-filament unit) | `{}`; **unverified here**, from the OrcaSlicer ElegooLink PR and community dashboards. Reply: `canvas_list[] { connected, tray_list[] { tray_id, status (0 empty, 1 loaded, 2 in use), filament_type, filament_name, brand, filament_color "#RRGGBB", min_nozzle_temp, max_nozzle_temp } }`, `active_canvas_id`, `active_tray_id`, `auto_refill`. Only an on-demand button sends it; no control commands for CANVAS are known on the Carbon (CC1) |
 | 386 | Camera on or off | `{ Enable: 0 or 1 }`; the reply has `VideoUrl`, an MJPEG URL such as `http://<ip>:3031/video` |
 | 403 | Print speed and fans | `{ PrintSpeedPct }` or `{ TargetFanSpeed: { ModelFan, AuxiliaryFan, BoxFan } }` |
 
