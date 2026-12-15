@@ -4,9 +4,10 @@ Read-only web UI for an Elegoo Centauri Carbon (SDCP over WebSocket, port 3030).
 
 ```sh
 pnpm install
-cp .env.example .env   # set PRINTER_IP
 pnpm dev               # http://127.0.0.1:3000
 ```
+
+Set the printer IP with the **Settings** button. It is saved per user (`~/.config/carbon-cockpit/config.json` on Linux) and takes precedence over `PRINTER_IP`, which you can still set in `.env` (see `.env.example`).
 
 ![Carbon Cockpit dashboard (sample data)](docs/screenshot.png)
 
@@ -15,7 +16,7 @@ The page shows live status, the camera, a message log, and collapsible raw statu
 ## Requirements
 
 - Node.js 24 or newer and pnpm (the exact version is pinned in `package.json`).
-- An Elegoo Centauri Carbon on the same network. Without `PRINTER_IP` the server starts with no printer, which is useful for UI work.
+- An Elegoo Centauri Carbon on the same network. Without a printer IP the server starts with no printer, which is useful for UI work.
 
 ## Scripts
 

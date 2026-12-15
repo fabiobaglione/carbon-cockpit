@@ -33,7 +33,7 @@ The printer speaks Elegoo SDCP v3 (UDP discovery on port 3000, JSON over WebSock
 - The browser reaches the printer through server functions: `src/api.ts` starts with `"use server"` and exports async functions that the UI imports and calls like any function. The logic lives in `src/server/printer-api.ts`. A thrown error loses its message in production, so a command that can fail returns `{ error }` and the client unwraps it with `src/unwrap.ts`.
 - Node runs the `.ts` sources directly in the tests: use only erasable TypeScript (no `enum`, `namespace` or parameter properties) and import relative files with `.ts`.
 - Test `printerApi(printer)` with a stub, as in `test/printer-api.test.ts`.
-- The printer sits behind the `Printer` interface in `src/server/printer.ts`. `src/server/instance.ts` holds the one connection of the process: `SdcpPrinter` when `PRINTER_IP` is set (see `.env.example`), otherwise `NoPrinter`. `src/server-setup.ts` connects it when the server starts.
+- The printer sits behind the `Printer` interface in `src/server/printer.ts`. `src/server/instance.ts` holds the one connection of the process: `SdcpPrinter` for the IP saved from the UI (`src/server/config.ts`) or else `PRINTER_IP`, otherwise `NoPrinter`. Saving a new IP replaces the connection. `src/server-setup.ts` connects it when the server starts.
 
 ## Web (`src`)
 

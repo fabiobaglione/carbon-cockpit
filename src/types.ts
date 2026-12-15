@@ -32,6 +32,7 @@ export type Attributes = Record<string, unknown>;
 
 export type PrinterSnapshot = {
   configured: boolean;
+  ip: string | null;
   connected: boolean;
   mainboardId: string | null;
   statusAt: number | null;

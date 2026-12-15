@@ -5,6 +5,7 @@ import { printerApi } from "../src/server/printer-api.ts";
 const stub = (requests: Array<[number, unknown]>): Printer => ({
   snapshot: () => ({
     configured: true,
+    ip: "192.168.1.5",
     connected: true,
     mainboardId: "x",
     statusAt: 1,

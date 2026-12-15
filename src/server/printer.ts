@@ -20,6 +20,7 @@ export const Cmd = {
 
 export type PrinterSnapshot = {
   configured: boolean;
+  ip: string | null;
   connected: boolean;
   mainboardId: string | null;
   /** Epoch ms of the last status message, or null. */
@@ -68,6 +69,7 @@ export class SdcpPrinter implements Printer {
   snapshot(): PrinterSnapshot {
     return {
       configured: true,
+      ip: this.#ip,
       connected: this.#ws?.readyState === WebSocket.OPEN,
       mainboardId: this.#mainboardId,
       statusAt: this.#statusAt,
@@ -137,6 +139,7 @@ export class SdcpPrinter implements Printer {
     } catch {
       // fall through to the retry below
     }
+    if (this.#stopped) return; // stopped while discovery was running
     if (!this.#mainboardId) return this.#retry();
     const ws = new WebSocket(`ws://${this.#ip}:${WS_PORT}/websocket`);
     this.#ws = ws;
@@ -237,6 +240,7 @@ export class NoPrinter implements Printer {
   snapshot(): PrinterSnapshot {
     return {
       configured: false,
+      ip: null,
       connected: false,
       mainboardId: null,
       statusAt: null,
