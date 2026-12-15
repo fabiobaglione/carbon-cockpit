@@ -42,7 +42,9 @@ pnpm start   # serves the UI and the server functions on PORT (default 3000)
 pnpm appimage   # builds release/CarbonCockpit-x86_64.AppImage
 ```
 
-Building needs Linux x86_64 with Bun, gcc, binutils, zstd and curl. Running it needs `webkit2gtk-4.1` from your distribution.
+Or download it from the [releases](https://github.com/fabiobaglione/carbon-cockpit/releases), make it executable and run it.
+
+Running it needs x86_64, glibc 2.38 or newer (Ubuntu 24.04, Debian 13) and `webkit2gtk-4.1` from your distribution. If the window stays blank or misrenders, try `WEBKIT_DISABLE_DMABUF_RENDERER=0` (it is `1` by default). Building it needs Bun, zstd and curl.
 
 ## Status
 

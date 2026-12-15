@@ -3,13 +3,21 @@ name: Release
 on:
   push:
     tags: ["v*"]
+  # Build and smoke-test without publishing when the packaging changes.
+  pull_request:
+    paths:
+      - .github/workflows/release.yml
+      - desktop/**
+      - package.json
+      - pnpm-lock.yaml
+      - vite.config.ts
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
-  release:
-    runs-on: ubuntu-latest
+  build:
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v7
       - uses: pnpm/action-setup@v6
@@ -17,9 +25,13 @@ jobs:
         with:
           node-version: 24
           cache: pnpm
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
       - run: pnpm install --frozen-lockfile
 
       - name: Tag matches package.json
+        if: github.event_name == 'push'
         run: |
           version="$(node -p "require('./package.json').version")"
           if [ "v$version" != "$GITHUB_REF_NAME" ]; then
@@ -31,16 +43,52 @@ jobs:
       - run: pnpm lint
       - run: pnpm typecheck
       - run: pnpm test
-      - run: pnpm build
+      - run: pnpm appimage # runs pnpm build first
 
       - name: Package
         run: |
-          tar -czf "carbon-cockpit-$GITHUB_REF_NAME.tar.gz" \
-            dist package.json .env.example pnpm-lock.yaml pnpm-workspace.yaml LICENSE README.md
+          version="$(node -p "require('./package.json').version")"
+          mkdir release/assets
+          tar -czf "release/assets/carbon-cockpit-v$version.tar.gz" \
+            dist/client dist/server package.json .env.example LICENSE README.md
+          cp release/CarbonCockpit-x86_64.AppImage release/assets/
+
+      - name: Smoke-test the tarball
+        run: |
+          dir="$(mktemp -d)"
+          tar -xzf release/assets/*.tar.gz -C "$dir"
+          cd "$dir"
+          PORT=38911 timeout 20 node dist/server/node.js &
+          curl -fsS -o /dev/null --retry 10 --retry-delay 1 --retry-all-errors http://127.0.0.1:38911/
+
+      - name: Smoke-test the AppImage
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-0 xvfb xauth
+          xvfb-run -a sh desktop/smoke-test.sh "$PWD/release/CarbonCockpit-x86_64.AppImage"
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: release/assets/
+          if-no-files-found: error
+
+  publish:
+    if: github.event_name == 'push'
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release
+          path: assets
 
       - name: Publish
         env:
           GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
         run: |
-          gh release create "$GITHUB_REF_NAME" "carbon-cockpit-$GITHUB_REF_NAME.tar.gz" \
+          gh release create "$GITHUB_REF_NAME" assets/* \
             --title "$GITHUB_REF_NAME" --generate-notes --verify-tag
