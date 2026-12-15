@@ -38,6 +38,10 @@ This is an independent project, not affiliated with or endorsed by Elegoo.
 
 See [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Acknowledgements
+
+The interface is built with [CodeUI](https://github.com/riccardoperra/codeui), the UI kit behind [CodeImage](https://github.com/riccardoperra/codeimage), by [Riccardo Perra](https://github.com/riccardoperra). Thank you for the components and the design system.
+
 ## License
 
 [MIT](LICENSE)
