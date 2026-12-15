@@ -15,7 +15,7 @@ Carbon Cockpit: a read-only web UI for an Elegoo Centauri Carbon 3D printer (SDC
 Versions follow [semver](https://semver.org). To release, on an up-to-date `main`:
 
 ```sh
-npm version <patch|minor|major> --no-git-tag-version   # bumps package.json
+pnpm pkg set version=X.Y.Z   # bumps package.json
 git commit -am "chore: release vX.Y.Z"                  # merge it through a PR
 git tag vX.Y.Z && git push origin vX.Y.Z
 ```
