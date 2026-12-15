@@ -18,18 +18,14 @@ body {
   min-height: 100vh;
 }
 
-.island {
+.shell { flex: 1; }
+
+.group {
   flex: 1 1 360px;
-  display: flex;
-  flex-direction: column;
-  gap: var(--cui-space-3);
   min-width: 0;
-  padding: var(--cui-space-4);
-  background: var(--cui-surface-canvas);
-  border: 1px solid var(--cui-border-island);
-  border-radius: var(--cui-radius-command);
 }
-.island.wide { flex-basis: 100%; }
+.group.wide { flex-basis: 100%; }
+.group.primary { flex: 2 1 480px; }
 
 .header {
   display: flex;
@@ -52,15 +48,6 @@ body {
   gap: var(--cui-space-1-5);
 }
 
-.tile {
-  display: flex;
-  flex-direction: column;
-  gap: var(--cui-space-0-5);
-  padding: var(--cui-space-3);
-  background: var(--cui-surface-input);
-  border-radius: var(--cui-radius-lg);
-}
-
 .row {
   display: flex;
   justify-content: space-between;
@@ -73,12 +60,17 @@ body {
 
 .raw {
   margin: 0;
-  padding: var(--cui-space-3);
   overflow: auto;
   max-height: 24rem;
   font-family: var(--cui-font-family-mono);
   font-size: var(--cui-font-size-xs);
-  background: var(--cui-surface-panel);
+}
+
+.swatch {
+  flex: none;
+  width: var(--cui-space-6);
+  height: var(--cui-space-6);
+  border: 1px solid var(--cui-border-island);
   border-radius: var(--cui-radius-lg);
 }
 

@@ -1,7 +1,7 @@
-import { Badge, Button, Collapsible, Progress, Skeleton, Spinner, Stack, Text } from "@codeui/solid";
+import { Badge, Button, Island, IslandContent, Progress, Skeleton, Spinner, Stack, Text } from "@codeui/solid";
 import { createSignal, For, onSettled, Show } from "solid-js";
-import { getMessages, getPrinter, getVideo, type LogEntry, type PrinterSnapshot } from "./api";
-import { FAN_NAMES, Group, Row, Tile } from "./ui";
+import { getCanvas, getMessages, getPrinter, getVideo, type Canvas, type LogEntry, type PrinterSnapshot } from "./api";
+import { FAN_NAMES, Group, Raw, Row, Tile } from "./ui";
 import { fmt, json, label, MACHINE_STATUS, PRINT_ERROR, PRINT_STATUS, progress } from "./labels";
 
 const POLL_MS = 2000;
@@ -10,9 +10,9 @@ const POLL_MS = 2000;
 function LoadingIslands() {
   return (
     <div class="grid" aria-busy="true">
-      <For each={["Print", "Temperatures", "Fans", "Lights"]}>
+      <For each={["Print", "Machine", "Temperatures", "Fans", "Lights"]}>
         {(title) => (
-          <Group title={title}>
+          <Group title={title} primary={title === "Print"}>
             <Skeleton height="1.25rem" width="60%" />
             <Skeleton height="5rem" radius="var(--cui-radius-lg)" />
           </Group>
@@ -22,35 +22,58 @@ function LoadingIslands() {
   );
 }
 
-/** A read-only section that loads on demand and shows the raw JSON. */
-function Probe(props: { wide?: boolean; title: string; load: () => Promise<unknown>; extra?: (data: unknown) => any }) {
+/** A read-only section that loads once when it appears. */
+function Probe(props: { wide?: boolean; title: string; load: () => Promise<unknown>; render: (data: unknown) => any }) {
   const [data, setData] = createSignal<unknown>(undefined);
   const [error, setError] = createSignal("");
-  const [busy, setBusy] = createSignal(false);
-  const run = async () => {
-    setBusy(true);
-    try {
-      setData(await props.load());
-      setError("");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
-  };
+  onSettled(() => {
+    props.load().then(setData, (e) => setError(e instanceof Error ? e.message : String(e)));
+  });
   return (
-    <Group title={props.title} wide={props.wide} action={<Button size="sm" loading={busy()} onClick={run}>Load</Button>}>
+    <Group title={props.title} wide={props.wide}>
       <Show when={error()}>
         <Text tone="danger">{error()}</Text>
       </Show>
-      <Show when={busy() && data() === undefined}>
+      <Show when={data() === undefined && !error()}>
         <Skeleton height="10rem" radius="var(--cui-radius-lg)" aria-busy="true" />
       </Show>
-      <Show when={data() !== undefined}>
-        {props.extra?.(data())}
-        <pre class="raw">{json(data())}</pre>
-      </Show>
+      <Show when={data() !== undefined}>{props.render(data())}</Show>
     </Group>
+  );
+}
+
+/** Trays of every CANVAS unit: color swatch, material, temperature range, loaded or in use. */
+function CanvasTrays(props: { canvas: Canvas }) {
+  const trays = () =>
+    (props.canvas.canvas_list ?? []).flatMap((unit, u) =>
+      unit.connected === 0 ? [] : (unit.tray_list ?? []).map((t) => ({ ...t, unit: u })),
+    );
+  const inUse = (t: { tray_id?: number; status?: number; unit: number }) =>
+    t.status === 2 || (props.canvas.active_canvas_id === t.unit && props.canvas.active_tray_id === t.tray_id);
+  return (
+    <Stack gap="2">
+      <For each={trays()} fallback={<Text tone="muted">No connected CANVAS unit.</Text>}>
+        {(t) => (
+          <Stack direction="row" gap="2" align="center">
+            <span class="swatch" style={{ background: t.filament_color || "transparent" }} role="img" aria-label={t.filament_color || "no color"} />
+            <Stack gap="0" style={{ flex: 1 }}>
+              <Text weight="medium">
+                Slot {(t.tray_id ?? 0) + 1} · {t.filament_name || t.filament_type || "Empty"}
+              </Text>
+              <Text tone="muted" size="xs">
+                {[t.brand, t.filament_type, t.max_nozzle_temp ? `${t.min_nozzle_temp ?? "?"}-${t.max_nozzle_temp} °C` : ""].filter(Boolean).join(" · ") || "-"}
+              </Text>
+            </Stack>
+            <Show when={inUse(t)} fallback={<Badge tone="neutral">{t.status ? "Loaded" : "Empty"}</Badge>}>
+              <Badge tone="success">In use</Badge>
+            </Show>
+          </Stack>
+        )}
+      </For>
+      <Show when={props.canvas.auto_refill !== undefined}>
+        <Row name="Auto refill" value={props.canvas.auto_refill ? "On" : "Off"} />
+      </Show>
+    </Stack>
   );
 }
 
@@ -76,6 +99,11 @@ export function App() {
     return () => clearInterval(id);
   });
 
+  /** Millimetres, rounded; float noise like 1e-14 becomes 0 and never "-0". */
+  const mm = (v?: number | string, digits = 2) => {
+    const n = Number(v);
+    return v === undefined || v === "" || !Number.isFinite(n) ? "-" : (Math.round(n * 10 ** digits) / 10 ** digits || 0).toFixed(digits);
+  };
   const deg = (n?: number) => (n === undefined ? "-" : (Math.round(n * 10) / 10).toFixed(1));
   const temp = (a?: number, b?: number) => ({ value: `${deg(a)} °C`, hint: `target ${deg(b)} °C` });
 
@@ -97,122 +125,127 @@ export function App() {
         </Show>
       </header>
 
-      <Show when={error()}>
-        <Text tone="danger" style={{ padding: "0 16px" }}>{error()}</Text>
-      </Show>
+      <Island as="main" class="shell" aria-label="Printer">
+        <IslandContent padding="3">
+          <Stack gap="3">
+          <Text as="h2" size="md" weight="semibold">Printer</Text>
+          <Show when={error()}>
+            <Text tone="danger" style={{ padding: "0 var(--cui-space-4)" }}>{error()}</Text>
+          </Show>
 
-      <Show when={printer()} fallback={<LoadingIslands />}>
-        {(p) => (
-          <div class="grid">
-            <Show when={!p().configured}>
-              <Group title="Printer" wide>
-                <Text tone="muted">PRINTER_IP is not set on the server.</Text>
-              </Group>
-            </Show>
-
-            <Show
-              when={p().status}
-              fallback={
-                p().configured ? (
-                  <Group title="Print">
-                    <Stack direction="row" gap="2" align="center">
-                      <Spinner label="Waiting for printer status" />
-                      <Text tone="muted">Waiting for printer status…</Text>
-                    </Stack>
+          <Show when={printer()} fallback={<LoadingIslands />}>
+            {(p) => (
+              <div class="grid">
+                <Show when={!p().configured}>
+                  <Group title="Configuration" wide>
+                    <Text tone="muted">PRINTER_IP is not set on the server.</Text>
                   </Group>
-                ) : undefined
-              }
-            >
-              {(s) => (
-                <>
-                  <Group title="Print">
-                    <Stack gap="1">
-                      <Text weight="medium">{s().PrintInfo?.Filename || "No job"}</Text>
-                      <Text tone="muted" size="xs">
-                        {label(PRINT_STATUS, s().PrintInfo?.Status)} · {(s().CurrentStatus ?? []).map((n) => label(MACHINE_STATUS, n)).join(", ")}
-                      </Text>
-                    </Stack>
-                    <Progress aria-label="Print progress" showValue value={progress(s().PrintInfo)} />
-                    <div class="tiles">
-                      <Tile name="Layer" value={`${s().PrintInfo?.CurrentLayer ?? 0} / ${s().PrintInfo?.TotalLayer ?? 0}`} />
-                      <Tile name="Time" value={fmt(s().PrintInfo?.CurrentTicks)} hint={`of ${fmt(s().PrintInfo?.TotalTicks)}`} />
-                      <Tile name="Speed" value={`${s().PrintInfo?.PrintSpeedPct ?? s().PrintSpeed ?? "-"} %`} />
-                    </div>
-                    <Show when={s().PrintInfo?.ErrorNumber}>
-                      <Badge tone="danger">{label(PRINT_ERROR, s().PrintInfo?.ErrorNumber)}</Badge>
-                    </Show>
-                  </Group>
+                </Show>
 
-                  <Group title="Temperatures">
-                    <div class="tiles">
-                      <Tile name="Nozzle" {...temp(s().TempOfNozzle, s().TempTargetNozzle)} />
-                      <Tile name="Bed" {...temp(s().TempOfHotbed, s().TempTargetHotbed)} />
-                      <Tile name="Chamber" {...temp(s().TempOfBox, s().TempTargetBox)} />
-                    </div>
-                  </Group>
+                <Show
+                  when={p().status}
+                  fallback={
+                    p().configured ? (
+                      <Group title="Print" primary>
+                        <Stack direction="row" gap="2" align="center">
+                          <Spinner label="Waiting for printer status" />
+                          <Text tone="muted">Waiting for printer status…</Text>
+                        </Stack>
+                      </Group>
+                    ) : undefined
+                  }
+                >
+                  {(s) => (
+                    <>
+                      <Group title="Print" primary>
+                        <Stack gap="1">
+                          <Text weight="medium">{s().PrintInfo?.Filename || "No job"}</Text>
+                          <Text tone="muted" size="xs">
+                            {label(PRINT_STATUS, s().PrintInfo?.Status)} · {(s().CurrentStatus ?? []).map((n) => label(MACHINE_STATUS, n)).join(", ")}
+                          </Text>
+                        </Stack>
+                        <Progress aria-label="Print progress" showValue value={progress(s().PrintInfo)} />
+                        <div class="tiles">
+                          <Tile name="Layer" value={`${s().PrintInfo?.CurrentLayer ?? 0} / ${s().PrintInfo?.TotalLayer ?? 0}`} />
+                          <Tile name="Time" value={fmt(s().PrintInfo?.CurrentTicks)} hint={`of ${fmt(s().PrintInfo?.TotalTicks)}`} />
+                          <Tile name="Speed" value={`${s().PrintInfo?.PrintSpeedPct ?? s().PrintSpeed ?? "-"} %`} />
+                        </div>
+                        <Show when={s().PrintInfo?.ErrorNumber}>
+                          <Badge tone="danger">{label(PRINT_ERROR, s().PrintInfo?.ErrorNumber)}</Badge>
+                        </Show>
+                      </Group>
 
-                  <Group title="Fans">
-                    <Stack gap="3">
-                      <For each={Object.entries(s().CurrentFanSpeed ?? {})}>
-                        {([key, pct]) => (
-                          <Progress size="sm" showValue value={pct} label={FAN_NAMES[key] ?? key} />
-                        )}
-                      </For>
-                    </Stack>
-                  </Group>
+                      <Group title="Machine">
+                        <Stack gap="3">
+                          <div class="tiles">
+                            <For each={["X", "Y", "Z"]}>
+                              {(axis, i) => <Tile name={axis} value={`${mm(s().CurrenCoord?.split(",")[i()])} mm`} />}
+                            </For>
+                          </div>
+                          <Stack gap="0">
+                            <Row name="Z offset" value={`${mm(s().ZOffset, 3)} mm`} />
+                            <Row name="CANVAS connected" value={s().AmsConnectStatus === undefined ? "-" : s().AmsConnectStatus ? "Yes" : "No"} />
+                          </Stack>
+                        </Stack>
+                      </Group>
 
-                  <Group title="Lights">
-                    <div class="tiles">
-                      <Tile
-                        name="Chamber light"
-                        value={s().LightStatus?.SecondLight ? "On" : "Off"}
-                        hint={s().LightStatus?.SecondLight === undefined ? "unknown" : undefined}
-                      />
-                      <Tile
-                        name="RGB light"
-                        value={(s().LightStatus?.RgbLight ?? []).some((n) => n > 0) ? "On" : "Off"}
-                        hint={(s().LightStatus?.RgbLight ?? []).join(", ") || undefined}
-                      />
-                    </div>
-                  </Group>
+                      <Group title="Temperatures">
+                        <div class="tiles">
+                          <Tile name="Nozzle" {...temp(s().TempOfNozzle, s().TempTargetNozzle)} />
+                          <Tile name="Bed" {...temp(s().TempOfHotbed, s().TempTargetHotbed)} />
+                          <Tile name="Chamber" {...temp(s().TempOfBox, s().TempTargetBox)} />
+                        </div>
+                      </Group>
 
-                  <Group title="Machine">
-                    <Stack gap="0">
-                      <Row name="Position" value={s().CurrenCoord} />
-                      <Row name="Z offset" value={s().ZOffset} />
-                      <Row name="AMS connected" value={s().AmsConnectStatus} />
-                      <Row name="Mainboard ID" value={p().mainboardId} />
-                    </Stack>
-                  </Group>
-                </>
-              )}
-            </Show>
+                      <Group title="Fans">
+                        <Stack gap="3">
+                          <For each={Object.entries(s().CurrentFanSpeed ?? {})}>
+                            {([key, pct]) => (
+                              <Progress size="sm" showValue value={pct} label={FAN_NAMES[key] ?? key} />
+                            )}
+                          </For>
+                        </Stack>
+                      </Group>
 
-            <Probe
-              title="Camera"
-              wide
-              load={getVideo}
-              extra={(v) => {
-                const url = (v as { VideoUrl?: string }).VideoUrl;
-                return url ? <img class="camera" src={url} alt="Live camera feed" /> : null;
-              }}
-            />
+                      <Group title="Lights">
+                        <div class="tiles">
+                          <Tile
+                            name="Chamber light"
+                            value={s().LightStatus?.SecondLight ? "On" : "Off"}
+                            hint={s().LightStatus?.SecondLight === undefined ? "unknown" : undefined}
+                          />
+                          <Tile
+                            name="RGB light"
+                            value={(s().LightStatus?.RgbLight ?? []).some((n) => n > 0) ? "On" : "Off"}
+                            hint={(s().LightStatus?.RgbLight ?? []).join(", ") || undefined}
+                          />
+                        </div>
+                      </Group>
+                    </>
+                  )}
+                </Show>
 
-            <Group title="Raw data" wide>
-              <Collapsible trigger="Status">
-                <pre class="raw">{json(p().status)}</pre>
-              </Collapsible>
-              <Collapsible trigger="Attributes">
-                <pre class="raw">{json(p().attributes)}</pre>
-              </Collapsible>
-            </Group>
-          </div>
-        )}
-      </Show>
+                <Probe title="CANVAS" load={getCanvas} render={(c) => <CanvasTrays canvas={c as Canvas} />} />
+              </div>
+            )}
+          </Show>
+          </Stack>
+        </IslandContent>
+      </Island>
 
       <div class="grid">
+        <Probe
+          title="Camera"
+          wide
+          load={getVideo}
+          render={(v) => {
+            const url = (v as { VideoUrl?: string }).VideoUrl;
+            return url ? <img class="camera" src={url} alt="Live camera feed" /> : <Text tone="muted">No camera feed.</Text>;
+          }}
+        />
         <Group
           title="Message log"
+          wide
           action={
             <Button
               size="sm"
@@ -234,9 +267,9 @@ export function App() {
             </Show>
             <For each={[...messages()].reverse().slice(0, 50)}>
               {(m) => (
-                <pre class="raw">
+                <Raw>
                   {new Date(m.at).toLocaleTimeString()} {m.dir === "in" ? "<-" : "->"} {typeof m.message === "string" ? m.message : json(m.message)}
-                </pre>
+                </Raw>
               )}
             </For>
           </Show>
