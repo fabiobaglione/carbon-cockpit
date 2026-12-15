@@ -1,14 +1,14 @@
 # Contributing
 
-Carbon Cockpit: a web UI to view and control an Elegoo Centauri Carbon 3D printer (SDCP over WebSocket, port 3030). A pnpm workspace with `apps/server` (Fastify 5) and `apps/web` (SolidJS 2 + CodeUI). Run `pnpm install` first.
+Carbon Cockpit: a read-only web UI for an Elegoo Centauri Carbon 3D printer (SDCP over WebSocket, port 3030). A pnpm workspace with `apps/server` (Fastify 5) and `apps/web` (SolidJS 2 + CodeUI). Run `pnpm install` first.
 
 ## Workflow
 
-1. Branch from an up-to-date `origin/main`. Build only the ticket you were given ([backlog](docs/BACKLOG.md)).
-   When a request spans several tickets, list the modules they share (API client, UI helpers, test helpers) and build those first, so each ticket reuses them instead of copying.
+1. Branch from an up-to-date `origin/main`. Build only what the issue asks for.
+   When a change spans several issues, list the modules they share (API client, UI helpers, test helpers) and build those first, so each reuses them instead of copying.
 2. Make the smallest change that solves it. Remove before you add. For a bug, fix the root cause, not the symptom.
-3. Verify: `pnpm typecheck && pnpm test && pnpm build`. Check the real result, and never delete or weaken a test to get green.
-4. Open the merge request with the [template](.gitlab/merge_request_templates/Default.md).
+3. Verify: `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build` (`pnpm format` fixes formatting). Check the real result, and never delete or weaken a test to get green.
+4. Open a pull request using the template. CI runs the same checks as step 3.
 
 ## Documentation
 
@@ -25,7 +25,7 @@ The printer speaks Elegoo SDCP v3 (UDP discovery on port 3000, JSON over WebSock
 
 ## Web (`apps/web`)
 
-- Solid 2 is not Solid 1: read the primer in `apps/web/node_modules/solid-js/skills/solid-2.0/SKILL.md` and check signatures in `apps/web/node_modules/solid-js/CHEATSHEET.md` (both ship with the package, so they always match the installed version); `skills/reactivity-diagnostics` explains reactivity warnings. `src/ServerStatus.tsx` shows the data-fetching pattern.
+- Solid 2 is not Solid 1: read the primer in `apps/web/node_modules/solid-js/skills/solid-2.0/SKILL.md` and check signatures in `apps/web/node_modules/solid-js/CHEATSHEET.md` (both ship with the package, so they always match the installed version); `skills/reactivity-diagnostics` explains reactivity warnings. `src/api.ts` and `src/App.tsx` show the data-fetching pattern.
 - UI uses `@codeui/solid`. Follow the [CodeUI docs](https://codeui-docs.pages.dev). Before using a component, read its props in `node_modules/@codeui/solid/dist/types/components/<Name>/<Name>.d.ts`, then `curl` its `.md` page (`https://codeui-docs.pages.dev/docs/components/<name>.md`) for usage. Read `node_modules/@codeui/solid/DESIGN.md` before building a screen. Check where a component will sit before choosing it: a `Sheet` is 24rem wide (`--cui-sheet-width`), and each section (`Group` in `src/ui.tsx`) is a flex item from 360px in a wrapping row, so wide tables need `TableScrollArea`. In short:
   - ready components first; `Stack` with `gap` for layout, `Text` for text;
   - only `var(--cui-*)` tokens in CSS, unlayered (resets go in the `reset` layer, see `src/index.css`);
