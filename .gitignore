@@ -1,10 +1,8 @@
 .idea
 node_modules
-.codegraph/
 dist/
 .env
 *.log
-.clinerules
 .verify/
 .dev/
 .data/
