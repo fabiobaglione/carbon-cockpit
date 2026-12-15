@@ -1,7 +1,16 @@
 @layer reset {
-  *, *::before, *::after { box-sizing: border-box; }
-  body { margin: 0; }
-  h1, h2 { margin: 0; }
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+  body {
+    margin: 0;
+  }
+  h1,
+  h2 {
+    margin: 0;
+  }
 }
 
 body {
@@ -18,14 +27,20 @@ body {
   min-height: 100vh;
 }
 
-.shell { flex: 1; }
+.shell {
+  flex: 1;
+}
 
 .group {
   flex: 1 1 360px;
   min-width: 0;
 }
-.group.wide { flex-basis: 100%; }
-.group.primary { flex: 2 1 480px; }
+.group.wide {
+  flex-basis: 100%;
+}
+.group.primary {
+  flex: 2 1 480px;
+}
 
 .header {
   display: flex;
@@ -54,9 +69,14 @@ body {
   gap: var(--cui-space-3);
   padding: var(--cui-space-1) 0;
 }
-.row > :last-child { text-align: right; overflow-wrap: anywhere; }
+.row > :last-child {
+  text-align: right;
+  overflow-wrap: anywhere;
+}
 
-.value { font-variant-numeric: tabular-nums; }
+.value {
+  font-variant-numeric: tabular-nums;
+}
 
 .raw {
   margin: 0;
@@ -74,4 +94,7 @@ body {
   border-radius: var(--cui-radius-lg);
 }
 
-.camera { width: 100%; border-radius: var(--cui-radius-lg); }
+.camera {
+  width: 100%;
+  border-radius: var(--cui-radius-lg);
+}

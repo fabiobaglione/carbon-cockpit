@@ -11,3 +11,33 @@ pnpm dev                                        # API on :3000, web on :5173
 ![Carbon Cockpit dashboard (sample data)](docs/screenshot.png)
 
 The page shows live status, the camera, a message log, and collapsible raw status and attributes.
+
+## Requirements
+
+- Node.js 24 or newer and pnpm (the exact version is pinned in `package.json`).
+- An Elegoo Centauri Carbon on the same network. Without `PRINTER_IP` the server starts with no printer, which is useful for UI work.
+
+## Scripts
+
+| Command          | What it does                     |
+| ---------------- | -------------------------------- |
+| `pnpm dev`       | API and web app with live reload |
+| `pnpm typecheck` | Type-check both apps             |
+| `pnpm lint`      | ESLint                           |
+| `pnpm format`    | Prettier (`format:check` in CI)  |
+| `pnpm test`      | Run the server tests             |
+| `pnpm build`     | Production build of both apps    |
+
+## Status
+
+The UI only reads from the printer. Control commands are not implemented yet. The server has no authentication, so keep it on a trusted network (it binds to `127.0.0.1` by default).
+
+This is an independent project, not affiliated with or endorsed by Elegoo.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+[MIT](LICENSE)

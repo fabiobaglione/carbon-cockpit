@@ -1,6 +1,25 @@
-import { Badge, Button, Island, IslandContent, Progress, Skeleton, Spinner, Stack, Text } from "@codeui/solid";
+import {
+  Badge,
+  Button,
+  Island,
+  IslandContent,
+  Progress,
+  Skeleton,
+  Spinner,
+  Stack,
+  Text,
+} from "@codeui/solid";
+import type { JSX } from "@solidjs/web";
 import { createSignal, For, onSettled, Show } from "solid-js";
-import { getCanvas, getMessages, getPrinter, getVideo, type Canvas, type LogEntry, type PrinterSnapshot } from "./api";
+import {
+  getCanvas,
+  getMessages,
+  getPrinter,
+  getVideo,
+  type Canvas,
+  type LogEntry,
+  type PrinterSnapshot,
+} from "./api";
 import { FAN_NAMES, Group, Raw, Row, Tile } from "./ui";
 import { fmt, json, label, MACHINE_STATUS, PRINT_ERROR, PRINT_STATUS, progress } from "./labels";
 
@@ -23,7 +42,12 @@ function LoadingIslands() {
 }
 
 /** A read-only section that loads once when it appears. */
-function Probe(props: { wide?: boolean; title: string; load: () => Promise<unknown>; render: (data: unknown) => any }) {
+function Probe(props: {
+  wide?: boolean;
+  title: string;
+  load: () => Promise<unknown>;
+  render: (data: unknown) => JSX.Element;
+}) {
   const [data, setData] = createSignal<unknown>(undefined);
   const [error, setError] = createSignal("");
   onSettled(() => {
@@ -49,22 +73,37 @@ function CanvasTrays(props: { canvas: Canvas }) {
       unit.connected === 0 ? [] : (unit.tray_list ?? []).map((t) => ({ ...t, unit: u })),
     );
   const inUse = (t: { tray_id?: number; status?: number; unit: number }) =>
-    t.status === 2 || (props.canvas.active_canvas_id === t.unit && props.canvas.active_tray_id === t.tray_id);
+    t.status === 2 ||
+    (props.canvas.active_canvas_id === t.unit && props.canvas.active_tray_id === t.tray_id);
   return (
     <Stack gap="2">
       <For each={trays()} fallback={<Text tone="muted">No connected CANVAS unit.</Text>}>
         {(t) => (
           <Stack direction="row" gap="2" align="center">
-            <span class="swatch" style={{ background: t.filament_color || "transparent" }} role="img" aria-label={t.filament_color || "no color"} />
+            <span
+              class="swatch"
+              style={{ background: t.filament_color || "transparent" }}
+              role="img"
+              aria-label={t.filament_color || "no color"}
+            />
             <Stack gap="0" style={{ flex: 1 }}>
               <Text weight="medium">
                 Slot {(t.tray_id ?? 0) + 1} · {t.filament_name || t.filament_type || "Empty"}
               </Text>
               <Text tone="muted" size="xs">
-                {[t.brand, t.filament_type, t.max_nozzle_temp ? `${t.min_nozzle_temp ?? "?"}-${t.max_nozzle_temp} °C` : ""].filter(Boolean).join(" · ") || "-"}
+                {[
+                  t.brand,
+                  t.filament_type,
+                  t.max_nozzle_temp ? `${t.min_nozzle_temp ?? "?"}-${t.max_nozzle_temp} °C` : "",
+                ]
+                  .filter(Boolean)
+                  .join(" · ") || "-"}
               </Text>
             </Stack>
-            <Show when={inUse(t)} fallback={<Badge tone="neutral">{t.status ? "Loaded" : "Empty"}</Badge>}>
+            <Show
+              when={inUse(t)}
+              fallback={<Badge tone="neutral">{t.status ? "Loaded" : "Empty"}</Badge>}
+            >
               <Badge tone="success">In use</Badge>
             </Show>
           </Stack>
@@ -102,7 +141,9 @@ export function App() {
   /** Millimetres, rounded; float noise like 1e-14 becomes 0 and never "-0". */
   const mm = (v?: number | string, digits = 2) => {
     const n = Number(v);
-    return v === undefined || v === "" || !Number.isFinite(n) ? "-" : (Math.round(n * 10 ** digits) / 10 ** digits || 0).toFixed(digits);
+    return v === undefined || v === "" || !Number.isFinite(n)
+      ? "-"
+      : (Math.round(n * 10 ** digits) / 10 ** digits || 0).toFixed(digits);
   };
   const deg = (n?: number) => (n === undefined ? "-" : (Math.round(n * 10) / 10).toFixed(1));
   const temp = (a?: number, b?: number) => ({ value: `${deg(a)} °C`, hint: `target ${deg(b)} °C` });
@@ -112,7 +153,9 @@ export function App() {
       <header class="header">
         <Stack direction="row" gap="2" align="center">
           <img src="/logo.svg" alt="" width="28" height="28" />
-          <Text as="h1" size="lg" weight="semibold">Carbon Cockpit</Text>
+          <Text as="h1" size="lg" weight="semibold">
+            Carbon Cockpit
+          </Text>
         </Stack>
         <Show when={printer()}>
           {(p) => (
@@ -131,107 +174,157 @@ export function App() {
       <Island as="main" class="shell" aria-label="Printer">
         <IslandContent padding="3">
           <Stack gap="3">
-          <Text as="h2" size="md" weight="semibold">Printer</Text>
-          <Show when={error()}>
-            <Text tone="danger" style={{ padding: "0 var(--cui-space-4)" }}>{error()}</Text>
-          </Show>
+            <Text as="h2" size="md" weight="semibold">
+              Printer
+            </Text>
+            <Show when={error()}>
+              <Text tone="danger" style={{ padding: "0 var(--cui-space-4)" }}>
+                {error()}
+              </Text>
+            </Show>
 
-          <Show when={printer()} fallback={<LoadingIslands />}>
-            {(p) => (
-              <div class="grid">
-                <Show when={!p().configured}>
-                  <Group title="Configuration" wide>
-                    <Text tone="muted">PRINTER_IP is not set on the server.</Text>
-                  </Group>
-                </Show>
+            <Show when={printer()} fallback={<LoadingIslands />}>
+              {(p) => (
+                <div class="grid">
+                  <Show when={!p().configured}>
+                    <Group title="Configuration" wide>
+                      <Text tone="muted">PRINTER_IP is not set on the server.</Text>
+                    </Group>
+                  </Show>
 
-                <Show
-                  when={p().status}
-                  fallback={
-                    p().configured ? (
-                      <Group title="Print" primary>
-                        <Stack direction="row" gap="2" align="center">
-                          <Spinner label="Waiting for printer status" />
-                          <Text tone="muted">Waiting for printer status…</Text>
-                        </Stack>
-                      </Group>
-                    ) : undefined
-                  }
-                >
-                  {(s) => (
-                    <>
-                      <Group title="Print" primary>
-                        <Stack gap="1">
-                          <Text weight="medium">{s().PrintInfo?.Filename || "No job"}</Text>
-                          <Text tone="muted" size="xs">
-                            {label(PRINT_STATUS, s().PrintInfo?.Status)} · {(s().CurrentStatus ?? []).map((n) => label(MACHINE_STATUS, n)).join(", ")}
-                          </Text>
-                        </Stack>
-                        <Progress aria-label="Print progress" showValue value={progress(s().PrintInfo)} />
-                        <div class="tiles">
-                          <Tile name="Layer" value={`${s().PrintInfo?.CurrentLayer ?? 0} / ${s().PrintInfo?.TotalLayer ?? 0}`} />
-                          <Tile name="Time" value={fmt(s().PrintInfo?.CurrentTicks)} hint={`of ${fmt(s().PrintInfo?.TotalTicks)}`} />
-                          <Tile name="Speed" value={`${s().PrintInfo?.PrintSpeedPct ?? s().PrintSpeed ?? "-"} %`} />
-                        </div>
-                        <Show when={s().PrintInfo?.ErrorNumber}>
-                          <Badge tone="danger">{label(PRINT_ERROR, s().PrintInfo?.ErrorNumber)}</Badge>
-                        </Show>
-                      </Group>
-
-                      <Group title="Machine">
-                        <Stack gap="3">
-                          <div class="tiles">
-                            <For each={["X", "Y", "Z"]}>
-                              {(axis, i) => <Tile name={axis} value={`${mm(s().CurrenCoord?.split(",")[i()])} mm`} />}
-                            </For>
-                          </div>
-                          <Stack gap="0">
-                            <Row name="Z offset" value={`${mm(s().ZOffset, 3)} mm`} />
-                            <Row name="CANVAS connected" value={s().AmsConnectStatus === undefined ? "-" : s().AmsConnectStatus ? "Yes" : "No"} />
+                  <Show
+                    when={p().status}
+                    fallback={
+                      p().configured ? (
+                        <Group title="Print" primary>
+                          <Stack direction="row" gap="2" align="center">
+                            <Spinner label="Waiting for printer status" />
+                            <Text tone="muted">Waiting for printer status…</Text>
                           </Stack>
-                        </Stack>
-                      </Group>
-
-                      <Group title="Temperatures">
-                        <div class="tiles">
-                          <Tile name="Nozzle" {...temp(s().TempOfNozzle, s().TempTargetNozzle)} />
-                          <Tile name="Bed" {...temp(s().TempOfHotbed, s().TempTargetHotbed)} />
-                          <Tile name="Chamber" {...temp(s().TempOfBox, s().TempTargetBox)} />
-                        </div>
-                      </Group>
-
-                      <Group title="Fans">
-                        <Stack gap="3">
-                          <For each={Object.entries(s().CurrentFanSpeed ?? {})}>
-                            {([key, pct]) => (
-                              <Progress size="sm" showValue value={pct} label={FAN_NAMES[key] ?? key} />
-                            )}
-                          </For>
-                        </Stack>
-                      </Group>
-
-                      <Group title="Lights">
-                        <div class="tiles">
-                          <Tile
-                            name="Chamber light"
-                            value={s().LightStatus?.SecondLight ? "On" : "Off"}
-                            hint={s().LightStatus?.SecondLight === undefined ? "unknown" : undefined}
+                        </Group>
+                      ) : undefined
+                    }
+                  >
+                    {(s) => (
+                      <>
+                        <Group title="Print" primary>
+                          <Stack gap="1">
+                            <Text weight="medium">{s().PrintInfo?.Filename || "No job"}</Text>
+                            <Text tone="muted" size="xs">
+                              {label(PRINT_STATUS, s().PrintInfo?.Status)} ·{" "}
+                              {(s().CurrentStatus ?? [])
+                                .map((n) => label(MACHINE_STATUS, n))
+                                .join(", ")}
+                            </Text>
+                          </Stack>
+                          <Progress
+                            aria-label="Print progress"
+                            showValue
+                            value={progress(s().PrintInfo)}
                           />
-                          <Tile
-                            name="RGB light"
-                            value={(s().LightStatus?.RgbLight ?? []).some((n) => n > 0) ? "On" : "Off"}
-                            hint={(s().LightStatus?.RgbLight ?? []).join(", ") || undefined}
-                          />
-                        </div>
-                      </Group>
-                    </>
-                  )}
-                </Show>
+                          <div class="tiles">
+                            <Tile
+                              name="Layer"
+                              value={`${s().PrintInfo?.CurrentLayer ?? 0} / ${s().PrintInfo?.TotalLayer ?? 0}`}
+                            />
+                            <Tile
+                              name="Time"
+                              value={fmt(s().PrintInfo?.CurrentTicks)}
+                              hint={`of ${fmt(s().PrintInfo?.TotalTicks)}`}
+                            />
+                            <Tile
+                              name="Speed"
+                              value={`${s().PrintInfo?.PrintSpeedPct ?? s().PrintSpeed ?? "-"} %`}
+                            />
+                          </div>
+                          <Show when={s().PrintInfo?.ErrorNumber}>
+                            <Badge tone="danger">
+                              {label(PRINT_ERROR, s().PrintInfo?.ErrorNumber)}
+                            </Badge>
+                          </Show>
+                        </Group>
 
-                <Probe title="CANVAS" load={getCanvas} render={(c) => <CanvasTrays canvas={c as Canvas} />} />
-              </div>
-            )}
-          </Show>
+                        <Group title="Machine">
+                          <Stack gap="3">
+                            <div class="tiles">
+                              <For each={["X", "Y", "Z"]}>
+                                {(axis, i) => (
+                                  <Tile
+                                    name={axis}
+                                    value={`${mm(s().CurrenCoord?.split(",")[i()])} mm`}
+                                  />
+                                )}
+                              </For>
+                            </div>
+                            <Stack gap="0">
+                              <Row name="Z offset" value={`${mm(s().ZOffset, 3)} mm`} />
+                              <Row
+                                name="CANVAS connected"
+                                value={
+                                  s().AmsConnectStatus === undefined
+                                    ? "-"
+                                    : s().AmsConnectStatus
+                                      ? "Yes"
+                                      : "No"
+                                }
+                              />
+                            </Stack>
+                          </Stack>
+                        </Group>
+
+                        <Group title="Temperatures">
+                          <div class="tiles">
+                            <Tile name="Nozzle" {...temp(s().TempOfNozzle, s().TempTargetNozzle)} />
+                            <Tile name="Bed" {...temp(s().TempOfHotbed, s().TempTargetHotbed)} />
+                            <Tile name="Chamber" {...temp(s().TempOfBox, s().TempTargetBox)} />
+                          </div>
+                        </Group>
+
+                        <Group title="Fans">
+                          <Stack gap="3">
+                            <For each={Object.entries(s().CurrentFanSpeed ?? {})}>
+                              {([key, pct]) => (
+                                <Progress
+                                  size="sm"
+                                  showValue
+                                  value={pct}
+                                  label={FAN_NAMES[key] ?? key}
+                                />
+                              )}
+                            </For>
+                          </Stack>
+                        </Group>
+
+                        <Group title="Lights">
+                          <div class="tiles">
+                            <Tile
+                              name="Chamber light"
+                              value={s().LightStatus?.SecondLight ? "On" : "Off"}
+                              hint={
+                                s().LightStatus?.SecondLight === undefined ? "unknown" : undefined
+                              }
+                            />
+                            <Tile
+                              name="RGB light"
+                              value={
+                                (s().LightStatus?.RgbLight ?? []).some((n) => n > 0) ? "On" : "Off"
+                              }
+                              hint={(s().LightStatus?.RgbLight ?? []).join(", ") || undefined}
+                            />
+                          </div>
+                        </Group>
+                      </>
+                    )}
+                  </Show>
+
+                  <Probe
+                    title="CANVAS"
+                    load={getCanvas}
+                    render={(c) => <CanvasTrays canvas={c as Canvas} />}
+                  />
+                </div>
+              )}
+            </Show>
           </Stack>
         </IslandContent>
       </Island>
@@ -243,7 +336,11 @@ export function App() {
           load={getVideo}
           render={(v) => {
             const url = (v as { VideoUrl?: string }).VideoUrl;
-            return url ? <img class="camera" src={url} alt="Live camera feed" /> : <Text tone="muted">No camera feed.</Text>;
+            return url ? (
+              <img class="camera" src={url} alt="Live camera feed" />
+            ) : (
+              <Text tone="muted">No camera feed.</Text>
+            );
           }}
         />
         <Group
@@ -271,7 +368,8 @@ export function App() {
             <For each={[...messages()].reverse().slice(0, 50)}>
               {(m) => (
                 <Raw>
-                  {new Date(m.at).toLocaleTimeString()} {m.dir === "in" ? "<-" : "->"} {typeof m.message === "string" ? m.message : json(m.message)}
+                  {new Date(m.at).toLocaleTimeString()} {m.dir === "in" ? "<-" : "->"}{" "}
+                  {typeof m.message === "string" ? m.message : json(m.message)}
                 </Raw>
               )}
             </For>
