@@ -1,0 +1,19 @@
+@layer reset {
+  *, *::before, *::after { box-sizing: border-box; }
+  body { margin: 0; }
+}
+
+body {
+  background: var(--cui-surface-panel);
+  color: var(--cui-text-primary);
+}
+
+.raw {
+  margin: 0;
+  padding: 12px;
+  overflow: auto;
+  max-height: 24rem;
+  font-size: 12px;
+  background: var(--cui-surface-canvas);
+  border-radius: 8px;
+}

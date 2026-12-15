@@ -1,0 +1,14 @@
+.idea
+node_modules
+.codegraph/
+dist/
+.env
+*.log
+.clinerules
+.verify/
+.dev/
+.data/
+*.db
+*.db-wal
+*.db-shm
+projections/

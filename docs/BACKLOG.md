@@ -1,0 +1,14 @@
+# BACKLOG
+
+## Done
+
+- Scaffold: Fastify API with a read-only SDCP printer client, SolidJS status page.
+- Status, attributes, raw JSON, message log, camera stream and LAN discovery.
+
+## Features
+
+- Retest file list (258) and history (320, 321) on an idle printer, one command at a time. On firmware V1.4.49 they dropped the connection while printing and the printer later rebooted.
+- Camera: confirm the stream shows in the browser (the server now adds `http://` to the URL).
+- Print state labels: only 0 to 10 (resin spec) and 13 (printing) are known. Record the others as they are seen.
+- Control commands: pause, resume, stop, start print, speed, fans, lights.
+- Status history chart.
