@@ -1,19 +1,85 @@
 @layer reset {
   *, *::before, *::after { box-sizing: border-box; }
   body { margin: 0; }
+  h1, h2 { margin: 0; }
 }
 
 body {
   background: var(--cui-surface-panel);
-  color: var(--cui-text-primary);
+  color: var(--cui-text-default);
+  font-family: var(--cui-font-family-sans);
 }
+
+.page {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cui-space-1-5);
+  padding: var(--cui-space-1-5);
+  min-height: 100vh;
+}
+
+.island {
+  flex: 1 1 360px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--cui-space-3);
+  min-width: 0;
+  padding: var(--cui-space-4);
+  background: var(--cui-surface-canvas);
+  border: 1px solid var(--cui-border-island);
+  border-radius: var(--cui-radius-command);
+}
+.island.wide { flex-basis: 100%; }
+
+.header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--cui-space-2);
+  padding: var(--cui-space-2) var(--cui-space-4);
+}
+
+.grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cui-space-1-5);
+  align-items: stretch;
+}
+
+.tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(7rem, 1fr));
+  gap: var(--cui-space-1-5);
+}
+
+.tile {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cui-space-0-5);
+  padding: var(--cui-space-3);
+  background: var(--cui-surface-input);
+  border-radius: var(--cui-radius-lg);
+}
+
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--cui-space-3);
+  padding: var(--cui-space-1) 0;
+}
+.row > :last-child { text-align: right; overflow-wrap: anywhere; }
+
+.value { font-variant-numeric: tabular-nums; }
 
 .raw {
   margin: 0;
-  padding: 12px;
+  padding: var(--cui-space-3);
   overflow: auto;
   max-height: 24rem;
-  font-size: 12px;
-  background: var(--cui-surface-canvas);
-  border-radius: 8px;
+  font-family: var(--cui-font-family-mono);
+  font-size: var(--cui-font-size-xs);
+  background: var(--cui-surface-panel);
+  border-radius: var(--cui-radius-lg);
 }
+
+.camera { width: 100%; border-radius: var(--cui-radius-lg); }
