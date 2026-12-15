@@ -10,6 +10,18 @@ Carbon Cockpit: a read-only web UI for an Elegoo Centauri Carbon 3D printer (SDC
 3. Verify: `pnpm format:check && pnpm lint && pnpm typecheck && pnpm test && pnpm build` (`pnpm format` fixes formatting). Check the real result, and never delete or weaken a test to get green.
 4. Open a pull request using the template. CI runs the same checks as step 3.
 
+## Releases
+
+Versions follow [semver](https://semver.org). To release, on an up-to-date `main`:
+
+```sh
+npm version <patch|minor|major> --no-git-tag-version   # bumps package.json
+git commit -am "chore: release vX.Y.Z"                  # merge it through a PR
+git tag vX.Y.Z && git push origin vX.Y.Z
+```
+
+The tag triggers `.github/workflows/release.yml`. It checks that the tag matches `package.json`, runs the CI checks, builds, and publishes a GitHub Release with generated notes and a tarball of the build output.
+
 ## Documentation
 
 Read the types in `node_modules` first. For web docs, `curl` the Markdown version of the page and read the whole file: web fetch tools return summaries with the middle cut out, and HTML pages come back unusable.
