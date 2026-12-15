@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Carbon Cockpit logo: a printer nozzle sending a remote signal">
+  <g class="s" fill="none" stroke="#1D2A4D" stroke-width="3" stroke-linecap="round">
+    <path d="M44 16 A14 14 0 0 1 44 32"/>
+    <path d="M50 10 A22 22 0 0 1 50 38" opacity="0.6"/>
+    <path d="M20 16 A14 14 0 0 0 20 32"/>
+    <path d="M14 10 A22 22 0 0 0 14 38" opacity="0.6"/>
+  </g>
+  <g class="f" fill="#1D2A4D">
+    <rect x="24" y="16" width="16" height="12" rx="3"/>
+    <path d="M26 29 H38 L34.5 37 H29.5 Z"/>
+    <rect x="14" y="50" width="36" height="4.5" rx="2.2"/>
+  </g>
+  <circle cx="32" cy="42" r="2.4" fill="#3B6CF0"/>
+</svg>

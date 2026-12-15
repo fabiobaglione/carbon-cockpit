@@ -110,7 +110,10 @@ export function App() {
   return (
     <div class="page">
       <header class="header">
-        <Text as="h1" size="lg" weight="semibold">Carbon Cockpit</Text>
+        <Stack direction="row" gap="2" align="center">
+          <img src="/logo.svg" alt="" width="28" height="28" />
+          <Text as="h1" size="lg" weight="semibold">Carbon Cockpit</Text>
+        </Stack>
         <Show when={printer()}>
           {(p) => (
             <Stack direction="row" gap="2" align="center">
