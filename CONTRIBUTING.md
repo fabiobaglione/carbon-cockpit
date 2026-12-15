@@ -1,6 +1,6 @@
 # Contributing
 
-Carbon Cockpit: a read-only web UI for an Elegoo Centauri Carbon 3D printer (SDCP over WebSocket, port 3030). A pnpm workspace with `apps/server` (Fastify 5) and `apps/web` (SolidJS 2 + CodeUI). Run `pnpm install` first.
+Carbon Cockpit: a read-only web UI for an Elegoo Centauri Carbon 3D printer (SDCP over WebSocket, port 3030). One SolidJS 2 app (CodeUI) built with `@solidjs/vite-plugin` in start mode: the browser UI and the server functions that talk to the printer ship together. Run `pnpm install` first.
 
 ## Workflow
 
@@ -26,18 +26,18 @@ The tag triggers `.github/workflows/release.yml`. It checks that the tag matches
 
 Read the types in `node_modules` first. For web docs, `curl` the Markdown version of the page and read the whole file: web fetch tools return summaries with the middle cut out, and HTML pages come back unusable.
 
-The printer speaks Elegoo SDCP v3 (UDP discovery on port 3000, JSON over WebSocket on `ws://<ip>:3030/websocket`). Read [docs/SDCP.md](docs/SDCP.md) before touching `apps/server/src/printer.ts`: the official spec is for resin printers and the Centauri Carbon differs from it. Check anything not listed there against the real printer.
+The printer speaks Elegoo SDCP v3 (UDP discovery on port 3000, JSON over WebSocket on `ws://<ip>:3030/websocket`). Read [docs/SDCP.md](docs/SDCP.md) before touching `src/server/printer.ts`: the official spec is for resin printers and the Centauri Carbon differs from it. Check anything not listed there against the real printer.
 
-## Server (`apps/server`)
+## Server (`src/server`, `src/api.ts`)
 
-- Each route group is a `FastifyPluginAsyncTypebox` in `src/routes/`, registered in `src/app.ts` under `/api`. Declare TypeBox schemas (`typebox`) for the request and the `response`.
-- Node runs the `.ts` sources directly: use only erasable TypeScript (no `enum`, `namespace` or parameter properties) and import relative files with `.ts`.
-- Test with `app.inject()` on `buildApp()`, as in `test/health.test.ts`.
-- The printer sits behind the `Printer` interface in `src/printer.ts`. `buildApp({ printer })` takes it, so tests pass a stub and never need a real printer. `SdcpPrinter` is used only when `PRINTER_IP` is set (see `.env.example`); otherwise `NoPrinter`.
+- The browser reaches the printer through server functions: `src/api.ts` starts with `"use server"` and exports async functions that the UI imports and calls like any function. The logic lives in `src/server/printer-api.ts`. A thrown error loses its message in production, so a command that can fail returns `{ error }` and the client unwraps it with `src/unwrap.ts`.
+- Node runs the `.ts` sources directly in the tests: use only erasable TypeScript (no `enum`, `namespace` or parameter properties) and import relative files with `.ts`.
+- Test `printerApi(printer)` with a stub, as in `test/printer-api.test.ts`.
+- The printer sits behind the `Printer` interface in `src/server/printer.ts`. `src/server/instance.ts` holds the one connection of the process: `SdcpPrinter` when `PRINTER_IP` is set (see `.env.example`), otherwise `NoPrinter`. `src/server-setup.ts` connects it when the server starts.
 
-## Web (`apps/web`)
+## Web (`src`)
 
-- Solid 2 is not Solid 1: read the primer in `apps/web/node_modules/solid-js/skills/solid-2.0/SKILL.md` and check signatures in `apps/web/node_modules/solid-js/CHEATSHEET.md` (both ship with the package, so they always match the installed version); `skills/reactivity-diagnostics` explains reactivity warnings. `src/api.ts` and `src/App.tsx` show the data-fetching pattern.
+- Solid 2 is not Solid 1: read the primer in `node_modules/solid-js/skills/solid-2.0/SKILL.md` and check signatures in `node_modules/solid-js/CHEATSHEET.md` (both ship with the package, so they always match the installed version); `skills/reactivity-diagnostics` explains reactivity warnings. `src/api.ts` and `src/App.tsx` show the data-fetching pattern.
 - UI uses `@codeui/solid`. Follow the [CodeUI docs](https://codeui-docs.pages.dev). Before using a component, read its props in `node_modules/@codeui/solid/dist/types/components/<Name>/<Name>.d.ts`, then `curl` its `.md` page (`https://codeui-docs.pages.dev/docs/components/<name>.md`) for usage. Read `node_modules/@codeui/solid/DESIGN.md` before building a screen. Check where a component will sit before choosing it: a `Sheet` is 24rem wide (`--cui-sheet-width`), and each section (`Group` in `src/ui.tsx`) is a flex item from 360px in a wrapping row, so wide tables need `TableScrollArea`. In short:
   - ready components first; `Stack` with `gap` for layout, `Text` for text;
   - only `var(--cui-*)` tokens in CSS, unlayered (resets go in the `reset` layer, see `src/index.css`);

@@ -36,8 +36,7 @@ jobs:
       - name: Package
         run: |
           tar -czf "carbon-cockpit-$GITHUB_REF_NAME.tar.gz" \
-            apps/server/dist apps/server/package.json apps/server/.env.example \
-            apps/web/dist pnpm-lock.yaml pnpm-workspace.yaml package.json LICENSE README.md
+            dist package.json .env.example pnpm-lock.yaml pnpm-workspace.yaml LICENSE README.md
 
       - name: Publish
         env:
