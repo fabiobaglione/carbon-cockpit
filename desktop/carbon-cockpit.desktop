@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=Carbon Cockpit
+Comment=Dashboard for the Elegoo Centauri Carbon
+Exec=AppRun
+Icon=carbon-cockpit
+Categories=Utility;
+Terminal=false

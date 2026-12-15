@@ -1,0 +1,5 @@
+#!/bin/sh
+here=$(dirname "$(readlink -f "$0")")
+# Without this WebKitGTK can fail with "X11 Error: GLXBadWindow". Set it to 0 to opt out.
+export WEBKIT_DISABLE_DMABUF_RENDERER="${WEBKIT_DISABLE_DMABUF_RENDERER:-1}"
+cd "$here/usr/app/bin" && exec ./launcher "$@"
