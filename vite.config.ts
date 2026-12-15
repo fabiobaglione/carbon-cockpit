@@ -12,6 +12,8 @@ export default defineConfig(({ command }) => {
         serverFunctions: true,
       }),
     ],
+    // Bundle solid-js into the server build, so dist/ runs without node_modules.
+    ssr: { noExternal: command === "build" ? true : undefined },
     server: { port: 3000, host: process.env.HOST ?? "127.0.0.1" },
   };
 });
