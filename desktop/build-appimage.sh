@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds release/CarbonCockpit-x86_64.AppImage. Needs Linux x86_64 with bun, gcc, nm, zstd and curl.
+# Builds release/CarbonCockpit-x86_64.AppImage. Needs Linux x86_64 with bun, zstd and curl.
 set -eu
 
 ELECTROBUN=2.0.8
@@ -9,14 +9,13 @@ RUNTIME_URL=https://github.com/AppImage/type2-runtime/releases/download/20251108
 RUNTIME_SHA256=2fca8b443c92510f1483a883f60061ad09b46b978b2631c807cd873a47ec260d
 
 [ "$(uname -sm)" = "Linux x86_64" ] || { echo "Only Linux x86_64 is supported" >&2; exit 1; }
-for tool in bun gcc nm zstd curl sha256sum; do
+for tool in bun zstd curl sha256sum; do
   command -v "$tool" >/dev/null || { echo "Missing: $tool" >&2; exit 1; }
 done
 
 root=$(cd "$(dirname "$0")/.." && pwd)
 out="$root/release"
 cache="$out/.cache"
-# Inside the repo, so the server's solid-js imports resolve from the repo's node_modules.
 work="$out/.build"
 
 fetch() { # url sha256 dest
@@ -34,7 +33,7 @@ cd "$root"
 pnpm build
 
 rm -rf "$work"
-mkdir -p "$work/src/bun" "$work/app-dist" "$work/stable" "$work/AppDir/usr/lib"
+mkdir -p "$work/src/bun" "$work/app-dist" "$work/stable" "$work/AppDir/usr"
 cp -r dist/client dist/server "$work/app-dist/"
 cp desktop/main.ts "$work/src/bun/index.ts"
 cp desktop/electrobun.config.ts desktop/icon.png "$work/"
@@ -50,12 +49,7 @@ cp -r stable/CarbonCockpit AppDir/usr/app
 # Electrobun looks up Resources/appIcon.png (the window icon) relative to its working directory, bin/.
 ln -s ../Resources AppDir/usr/app/bin/Resources
 
-# Electrobun links against appindicator even without a tray. The app has none, so a stub is enough.
-nm -D --undefined-only AppDir/usr/app/bin/libNativeWrapper.so \
-  | awk '{print $NF}' | sed 's/@.*//' | grep '^app_indicator' | sort -u \
-  | sed -E 's/.*/void *&(void) { return 0; }/' > stub.c
-gcc -shared -fPIC -Wl,-soname,libayatana-appindicator3.so.1 stub.c \
-  -o AppDir/usr/lib/libayatana-appindicator3.so.1
+bun "$root/desktop/unlink-appindicator.ts" AppDir/usr/app/bin/libNativeWrapper.so
 
 install -m 755 "$root/desktop/AppRun" AppDir/AppRun
 cp "$root/desktop/carbon-cockpit.desktop" AppDir/

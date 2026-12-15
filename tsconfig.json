@@ -13,5 +13,5 @@
     "skipLibCheck": true,
     "noEmit": true
   },
-  "include": ["src", "test", "vite.config.ts", "vitest.config.ts"]
+  "include": ["src", "desktop/unlink-appindicator.ts", "test", "vite.config.ts", "vitest.config.ts"]
 }
