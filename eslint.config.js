@@ -8,11 +8,11 @@ export default tseslint.config(
   js.configs.recommended,
   tseslint.configs.recommended,
   {
-    files: ["apps/server/**/*.ts", "*.config.{js,ts}"],
+    files: ["src/server/**/*.ts", "src/server-setup.ts", "test/**/*.ts", "*.config.{js,ts}"],
     languageOptions: { globals: globals.node },
   },
   {
-    files: ["apps/web/**/*.{ts,tsx}"],
+    files: ["src/**/*.{ts,tsx}"],
     languageOptions: { globals: globals.browser },
   },
   prettier,

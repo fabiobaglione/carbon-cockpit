@@ -11,15 +11,11 @@ import {
 } from "@codeui/solid";
 import type { JSX } from "@solidjs/web";
 import { createSignal, For, onSettled, Show } from "solid-js";
-import {
-  getCanvas,
-  getMessages,
-  getPrinter,
-  getVideo,
-  type Canvas,
-  type LogEntry,
-  type PrinterSnapshot,
-} from "./api";
+import "@codeui/solid/obsidian.css";
+import "./index.css";
+import { unwrap } from "./unwrap.ts";
+import { getCanvas, getMessages, getPrinter, getVideo } from "./api.ts";
+import { type Canvas, type LogEntry, type PrinterSnapshot } from "./types";
 import { FAN_NAMES, Group, Raw, Row, Tile } from "./ui";
 import { fmt, json, label, MACHINE_STATUS, PRINT_ERROR, PRINT_STATUS, progress } from "./labels";
 
@@ -116,7 +112,7 @@ function CanvasTrays(props: { canvas: Canvas }) {
   );
 }
 
-export function App() {
+export default function App() {
   const [printer, setPrinter] = createSignal<PrinterSnapshot | null>(null);
   const [error, setError] = createSignal("");
   const [messages, setMessages] = createSignal<LogEntry[]>([]);
@@ -319,7 +315,7 @@ export function App() {
 
                   <Probe
                     title="CANVAS"
-                    load={getCanvas}
+                    load={() => unwrap(getCanvas())}
                     render={(c) => <CanvasTrays canvas={c as Canvas} />}
                   />
                 </div>
@@ -333,7 +329,7 @@ export function App() {
         <Probe
           title="Camera"
           wide
-          load={getVideo}
+          load={() => unwrap(getVideo())}
           render={(v) => {
             const url = (v as { VideoUrl?: string }).VideoUrl;
             return url ? (

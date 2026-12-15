@@ -4,8 +4,8 @@ Read-only web UI for an Elegoo Centauri Carbon (SDCP over WebSocket, port 3030).
 
 ```sh
 pnpm install
-cp apps/server/.env.example apps/server/.env   # set PRINTER_IP
-pnpm dev                                        # API on :3000, web on :5173
+cp .env.example .env   # set PRINTER_IP
+pnpm dev               # http://127.0.0.1:3000
 ```
 
 ![Carbon Cockpit dashboard (sample data)](docs/screenshot.png)
@@ -19,14 +19,21 @@ The page shows live status, the camera, a message log, and collapsible raw statu
 
 ## Scripts
 
-| Command          | What it does                     |
-| ---------------- | -------------------------------- |
-| `pnpm dev`       | API and web app with live reload |
-| `pnpm typecheck` | Type-check both apps             |
-| `pnpm lint`      | ESLint                           |
-| `pnpm format`    | Prettier (`format:check` in CI)  |
-| `pnpm test`      | Run the server tests             |
-| `pnpm build`     | Production build of both apps    |
+| Command          | What it does                    |
+| ---------------- | ------------------------------- |
+| `pnpm dev`       | The app with live reload        |
+| `pnpm typecheck` | Type-check                      |
+| `pnpm lint`      | ESLint                          |
+| `pnpm format`    | Prettier (`format:check` in CI) |
+| `pnpm test`      | Run the tests                   |
+| `pnpm build`     | Production build (`dist/`)      |
+
+## Production
+
+```sh
+pnpm build
+pnpm start   # serves the UI and the server functions on PORT (default 3000)
+```
 
 ## Status
 

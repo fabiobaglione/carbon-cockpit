@@ -41,16 +41,6 @@ export type PrinterSnapshot = {
 
 export type LogEntry = { at: number; dir: "in" | "out"; message: unknown };
 
-async function get<T>(url: string): Promise<T> {
-  const res = await fetch(url);
-  const body = await res.json();
-  if (!res.ok)
-    throw new Error((body as { error?: string }).error ?? `request failed: ${res.status}`);
-  return body as T;
-}
-
-export const getPrinter = () => get<PrinterSnapshot>("/api/printer");
-export const getMessages = () => get<LogEntry[]>("/api/printer/messages");
 export type CanvasTray = {
   tray_id?: number;
   status?: number;
@@ -68,5 +58,6 @@ export type Canvas = {
   auto_refill?: number;
 };
 
-export const getCanvas = () => get<Canvas>("/api/printer/canvas");
-export const getVideo = () => get<{ VideoUrl?: string; Ack?: number }>("/api/printer/video");
+export type Failure = { error: string };
+
+export type Video = { VideoUrl?: string; Ack?: number };
