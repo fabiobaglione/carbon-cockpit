@@ -51,4 +51,3 @@ async function get<T>(url: string): Promise<T> {
 export const getPrinter = () => get<PrinterSnapshot>("/api/printer");
 export const getMessages = () => get<LogEntry[]>("/api/printer/messages");
 export const getVideo = () => get<{ VideoUrl?: string; Ack?: number }>("/api/printer/video");
-export const discover = () => get<Array<Record<string, unknown>>>("/api/discover");

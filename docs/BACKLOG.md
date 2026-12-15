@@ -3,7 +3,7 @@
 ## Done
 
 - Scaffold: Fastify API with a read-only SDCP printer client, SolidJS status page.
-- Status, attributes, raw JSON, message log, camera stream and LAN discovery.
+- Status, attributes, raw JSON, message log, camera stream and collapsible raw data.
 - Web UI in the CodeUI (Inkstone) design: islands for print, temperatures, fans, lights, machine and a full-width camera.
 
 ## Features

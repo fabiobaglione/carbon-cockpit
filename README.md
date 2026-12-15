@@ -8,4 +8,4 @@ cp apps/server/.env.example apps/server/.env   # set PRINTER_IP
 pnpm dev                                        # API on :3000, web on :5173
 ```
 
-The page shows live status, raw status and attributes, the camera, a message log and LAN discovery.
+The page shows live status, the camera, a message log, and collapsible raw status and attributes.

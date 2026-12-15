@@ -1,10 +1,26 @@
-import { Badge, Button, Progress, Stack, Text } from "@codeui/solid";
+import { Badge, Button, Collapsible, Progress, Skeleton, Spinner, Stack, Text } from "@codeui/solid";
 import { createSignal, For, onSettled, Show } from "solid-js";
-import { discover, getMessages, getPrinter, getVideo, type LogEntry, type PrinterSnapshot } from "./api";
+import { getMessages, getPrinter, getVideo, type LogEntry, type PrinterSnapshot } from "./api";
 import { FAN_NAMES, Group, Row, Tile } from "./ui";
 import { fmt, json, label, MACHINE_STATUS, PRINT_ERROR, PRINT_STATUS, progress } from "./labels";
 
 const POLL_MS = 2000;
+
+/** Placeholder islands that keep the layout steady while the first snapshot loads. */
+function LoadingIslands() {
+  return (
+    <div class="grid" aria-busy="true">
+      <For each={["Print", "Temperatures", "Fans", "Lights"]}>
+        {(title) => (
+          <Group title={title}>
+            <Skeleton height="1.25rem" width="60%" />
+            <Skeleton height="5rem" radius="var(--cui-radius-lg)" />
+          </Group>
+        )}
+      </For>
+    </div>
+  );
+}
 
 /** A read-only section that loads on demand and shows the raw JSON. */
 function Probe(props: { wide?: boolean; title: string; load: () => Promise<unknown>; extra?: (data: unknown) => any }) {
@@ -26,6 +42,9 @@ function Probe(props: { wide?: boolean; title: string; load: () => Promise<unkno
     <Group title={props.title} wide={props.wide} action={<Button size="sm" loading={busy()} onClick={run}>Load</Button>}>
       <Show when={error()}>
         <Text tone="danger">{error()}</Text>
+      </Show>
+      <Show when={busy() && data() === undefined}>
+        <Skeleton height="10rem" radius="var(--cui-radius-lg)" aria-busy="true" />
       </Show>
       <Show when={data() !== undefined}>
         {props.extra?.(data())}
@@ -82,7 +101,7 @@ export function App() {
         <Text tone="danger" style={{ padding: "0 16px" }}>{error()}</Text>
       </Show>
 
-      <Show when={printer()} fallback={<Text tone="muted" style={{ padding: "0 16px" }}>Loading…</Text>}>
+      <Show when={printer()} fallback={<LoadingIslands />}>
         {(p) => (
           <div class="grid">
             <Show when={!p().configured}>
@@ -91,7 +110,19 @@ export function App() {
               </Group>
             </Show>
 
-            <Show when={p().status}>
+            <Show
+              when={p().status}
+              fallback={
+                p().configured ? (
+                  <Group title="Print">
+                    <Stack direction="row" gap="2" align="center">
+                      <Spinner label="Waiting for printer status" />
+                      <Text tone="muted">Waiting for printer status…</Text>
+                    </Stack>
+                  </Group>
+                ) : undefined
+              }
+            >
               {(s) => (
                 <>
                   <Group title="Print">
@@ -167,18 +198,19 @@ export function App() {
               }}
             />
 
-            <Group title="Raw status">
-              <pre class="raw">{json(p().status)}</pre>
-            </Group>
-            <Group title="Raw attributes">
-              <pre class="raw">{json(p().attributes)}</pre>
+            <Group title="Raw data" wide>
+              <Collapsible trigger="Status">
+                <pre class="raw">{json(p().status)}</pre>
+              </Collapsible>
+              <Collapsible trigger="Attributes">
+                <pre class="raw">{json(p().attributes)}</pre>
+              </Collapsible>
             </Group>
           </div>
         )}
       </Show>
 
       <div class="grid">
-        <Probe title="Discover printers on the LAN" load={discover} />
         <Group
           title="Message log"
           action={
@@ -194,6 +226,12 @@ export function App() {
           }
         >
           <Show when={showMessages()}>
+            <Show when={messages().length === 0}>
+              <Stack direction="row" gap="2" align="center">
+                <Spinner label="Loading messages" />
+                <Text tone="muted">Loading messages…</Text>
+              </Stack>
+            </Show>
             <For each={[...messages()].reverse().slice(0, 50)}>
               {(m) => (
                 <pre class="raw">
