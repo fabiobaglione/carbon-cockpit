@@ -1,0 +1,12 @@
+.idea
+node_modules
+dist/
+.env
+*.log
+.verify/
+.dev/
+.data/
+*.db
+*.db-wal
+*.db-shm
+projections/

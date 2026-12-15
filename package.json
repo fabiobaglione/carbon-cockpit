@@ -1,0 +1,27 @@
+{
+  "name": "carbon-cockpit",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Web UI to view and control an Elegoo Centauri Carbon 3D printer: Fastify API and SolidJS 2 web app",
+  "type": "module",
+  "scripts": {
+    "dev": "pnpm --parallel --filter \"./apps/*\" dev",
+    "build": "pnpm --recursive --filter \"./apps/*\" build",
+    "typecheck": "pnpm --recursive --filter \"./apps/*\" typecheck",
+    "test": "pnpm --recursive --filter \"./apps/*\" --if-present test"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devEngines": {
+    "packageManager": {
+      "name": "pnpm",
+      "version": "12.29.0",
+      "onFail": "download"
+    }
+  },
+  "packageManager": "pnpm@12.29.0"
+}
