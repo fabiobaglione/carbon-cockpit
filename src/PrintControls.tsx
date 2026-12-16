@@ -1,13 +1,16 @@
-import { AlertDialog, Button, Stack, Text } from "@codeui/solid";
+import { AlertDialog, Button, IconButton, Stack, Text } from "@codeui/solid";
 import { createSignal, Show } from "solid-js";
 import { controlPrint } from "./api.ts";
 import type { Action } from "./server/commands.ts";
 import { unwrap } from "./unwrap.ts";
+import { PauseIcon, PlayIcon, StopIcon } from "./ui";
 
 /** Pause or resume, and stop behind a confirmation. Always visible; disabled when the server does not allow the action. */
 export function PrintControls(props: {
   actions: Action[];
   filename?: string;
+  /** Only pause or resume, as an icon button for the header. */
+  compact?: boolean;
   onDone: () => Promise<void>;
 }) {
   const [busy, setBusy] = createSignal(false);
@@ -25,25 +28,55 @@ export function PrintControls(props: {
       setBusy(false);
     }
   };
+  if (props.compact)
+    return (
+      <>
+        <IconButton
+          size="md"
+          aria-label={can("resume") ? "Resume print" : "Pause print"}
+          title={can("resume") ? "Resume print" : "Pause print"}
+          disabled={busy() || !(can("resume") || can("pause"))}
+          onClick={() => void run(can("resume") ? "resume" : "pause")}
+        >
+          <Show when={can("resume")} fallback={<PauseIcon />}>
+            <PlayIcon />
+          </Show>
+        </IconButton>
+        <Show when={error()}>
+          <Text tone="danger" role="alert">
+            {error()}
+          </Text>
+        </Show>
+      </>
+    );
   return (
     <>
       <Stack direction="row" gap="2">
         <Show
           when={can("resume")}
           fallback={
-            <Button disabled={busy() || !can("pause")} onClick={() => void run("pause")}>
+            <Button
+              leftIcon={<PauseIcon />}
+              disabled={busy() || !can("pause")}
+              onClick={() => void run("pause")}
+            >
               Pause
             </Button>
           }
         >
-          <Button variant="primary" disabled={busy()} onClick={() => void run("resume")}>
+          <Button
+            variant="primary"
+            leftIcon={<PlayIcon />}
+            disabled={busy()}
+            onClick={() => void run("resume")}
+          >
             Resume
           </Button>
         </Show>
         {/* Not disabled while busy: a pause the printer is slow to answer must not block a stop. */}
         <AlertDialog>
-          <AlertDialog.Trigger as={Button} disabled={!can("stop")}>
-            Stop
+          <AlertDialog.Trigger as={Button} leftIcon={<StopIcon />} disabled={!can("stop")}>
+            Stop…
           </AlertDialog.Trigger>
           <AlertDialog.Portal>
             <AlertDialog.Overlay />
