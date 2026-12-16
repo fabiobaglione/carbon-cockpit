@@ -52,6 +52,19 @@ export const ACTIONS = {
       return null;
     },
   },
+  // Live tuning: all three are command 403, with different `Data`.
+  light: { cmd: 403, refuse: () => null },
+  fan: { cmd: 403, refuse: () => null },
+  speed: {
+    cmd: 403,
+    refuse: (machine, print) => {
+      if (print === PAUSED) return null;
+      if (print === STOPPING) return "the print is stopping";
+      if (!machine.includes(PRINTING) || print === STOPPED || print === COMPLETE)
+        return "no print is running";
+      return null;
+    },
+  },
 } satisfies Record<string, Gate>;
 
 export type Action = keyof typeof ACTIONS;
