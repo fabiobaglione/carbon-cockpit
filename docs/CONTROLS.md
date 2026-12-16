@@ -36,6 +36,8 @@ In descending order of trust:
 | Stop material feeding   | 132 | `{}`                                                                         | OpenCentauri, HA (constant only)                 | Not in the printer UI's enum. Unclear what it does on FDM                                                                                                               |
 | Rename printer          | 192 | `{ "Name": "..." }`                                                          | Printer UI (enum only), OpenCentauri             |                                                                                                                                                                         |
 
+**Homing (402) over SDCP stalls.** Seen on firmware V1.4.49 (2026-12-16): a home sent from this app or from the printer's own web UI leaves the printer in `CurrentStatus: [9]` (homing) without finishing, for minutes. Setting a nozzle target (403, `TempTargetNozzle: 40`) while it was stalled made it carry on: it set the target to 140 itself, finished homing, went back to `[0]` and set the target to 0. Home X and Home Y do the same as home all, including the heating to 140. Do not cancel the heating while it homes. A jog (401) before any homing is refused with `Ack: 3` ("Please zero the moving axis before moving"; the printer UI's codes are in `assets/i18n/network-en.json`, `axisError`). After a completed home, jog works. The bed is the Z axis: a positive Z step moves it down, away from the nozzle.
+
 ## Upload and print
 
 What OrcaSlicer does, in order.
@@ -59,7 +61,7 @@ Success is HTTP 200 with a JSON body whose `code` is `"000000"`. A failure has a
 
 Orca waits 1 s, then sends command 0 and reads the status. While `CurrentStatus` contains `8`, it waits 1 s and asks again, for up to 60 s. Once 8 is gone it waits another 1 s before starting.
 
-`8` is **file checking**, and it shows up as `[8]` in our logs. It is missing from `MACHINE_STATUS` in `src/labels.ts`.
+`8` is **file checking**, and it shows up as `[8]` in our logs.
 
 ### 3. Start
 
@@ -163,12 +165,12 @@ Quirk: in the responses to Orca's requests, the echoed `RequestID` has a stray `
 
 ## Plan
 
-Agreed order of work as proposed on 2026-12-16; 0, 1 and 3 are done (1 and 3 not yet tried on the real printer). First milestone: 0–2.
+Agreed order of work as proposed on 2026-12-16; 0, 1, 3 and 4 are done; 5 is built, with a manual workaround for the homing stall. First milestone: 0–2.
 
 0. **Foundation**: a command layer that treats `Ack != 0` as an error (today `request()` resolves on any Ack), gates actions by printer state, and checks the request origin. The server has no auth, so once it can write, a web page open in the browser could try to drive the printer.
 1. **Print control**: pause, resume, stop with a confirmation.
 2. **Upload and print**: drop a `.gcode`, pick leveling / plate / timelapse, show upload and file-check progress.
 3. **Live tuning**: light, speed presets, the three fans.
 4. **Temperatures**: nozzle and bed, clamped on the server, with a confirmation.
-5. **Motion**: home and jog, idle only.
+5. **Motion**: home and jog, idle only. See the note on homing under [Controls](#controls).
 6. **Later**: power-loss resume, CANVAS slot mapping, file browser and history (after the crash is understood).

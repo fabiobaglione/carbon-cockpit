@@ -13,13 +13,26 @@ const STOPPING = 7;
 const STOPPED = 8;
 const COMPLETE = 9;
 
+/** A move may only be answered once the axes have stopped, and homing takes a while. */
+const MOTION_TIMEOUT_MS = 60_000;
+
 type Gate = {
   cmd: number;
+  /** How long to wait for the printer's answer, when the default is too short. */
+  timeoutMs?: number;
   /** Also allowed while the status is missing or old. */
   withoutStatus?: boolean;
   /** Why the printer's state does not allow the action, or null when it does. */
   refuse: (machine: number[], print: number | undefined) => string | null;
 };
+
+function refuseMotion(machine: number[], print: number | undefined) {
+  // An allowlist: after a print the status stays at stopped or complete.
+  const printIdle = print === undefined || [IDLE, STOPPED, COMPLETE].includes(print);
+  if (!printIdle || machine.length === 0 || !machine.every((s) => s === IDLE))
+    return "the printer is not idle";
+  return null;
+}
 
 /**
  * Every action that changes the printer, with the states it is allowed in.
@@ -65,6 +78,9 @@ export const ACTIONS = {
       return null;
     },
   },
+  temperature: { cmd: 403, refuse: () => null },
+  jog: { cmd: 401, timeoutMs: MOTION_TIMEOUT_MS, refuse: refuseMotion },
+  home: { cmd: 402, timeoutMs: MOTION_TIMEOUT_MS, refuse: refuseMotion },
 } satisfies Record<string, Gate>;
 
 export type Action = keyof typeof ACTIONS;
@@ -93,5 +109,6 @@ export async function runAction(
 ) {
   const reason = refusal(action, printer.snapshot());
   if (reason) throw new Error(`cannot ${action}: ${reason}`);
-  return printer.request(ACTIONS[action].cmd, data);
+  const gate: Gate = ACTIONS[action];
+  return printer.request(gate.cmd, data, gate.timeoutMs);
 }

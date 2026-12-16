@@ -38,6 +38,24 @@ describe("action gates", () => {
     ["speed", [0], 0, "no print is running"],
     ["speed", [1], 7, "the print is stopping"],
     ["speed", [1], 9, "no print is running"],
+    ["temperature", [0], 0, null],
+    ["temperature", [1], 13, null],
+    ["jog", [0], 0, null],
+    ["jog", [0], 8, null],
+    ["jog", [0], 9, null],
+    ["jog", [1], 13, "the printer is not idle"],
+    ["jog", [0], 6, "the printer is not idle"],
+    ["jog", [5], 0, "the printer is not idle"],
+    ["jog", [], 0, "the printer is not idle"],
+    ["home", [0], 0, null],
+    ["home", [0, 1], 0, "the printer is not idle"],
+    ["home", [0], 7, "the printer is not idle"],
+    // 9 is homing. The print status is still the previous print's while a new one homes,
+    // so it must neither hide stop nor allow a move.
+    ["stop", [9], 9, null],
+    ["stop", [9], 8, null],
+    ["jog", [9], 9, "the printer is not idle"],
+    ["home", [9], 9, "the printer is not idle"],
   ])("%s with machine %j and print status %i", (action, machine, print, expected) => {
     expect(refusal(action, snapshot(machine, print))).toBe(expected);
   });
@@ -50,13 +68,23 @@ describe("action gates", () => {
     const s = { ...snapshot([1], 13), ...patch };
     expect(refusal("pause", s)).toBe("the printer state is unknown");
     expect(refusal("resume", s)).toBe("the printer state is unknown");
-    for (const action of ["light", "fan", "speed"] as const)
+    for (const action of ["light", "fan", "speed", "temperature", "jog", "home"] as const)
       expect(refusal(action, s)).toBe("the printer state is unknown");
     expect(refusal("stop", s)).toBeNull();
   });
 
   it("allows nothing while disconnected", () => {
-    for (const action of ["pause", "resume", "stop", "light", "fan", "speed"] as const)
+    for (const action of [
+      "pause",
+      "resume",
+      "stop",
+      "light",
+      "fan",
+      "speed",
+      "temperature",
+      "jog",
+      "home",
+    ] as const)
       expect(refusal(action, new NoPrinter().snapshot())).toBe("printer not connected");
   });
 });

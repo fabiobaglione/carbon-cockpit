@@ -31,6 +31,8 @@ import {
   TuningError,
 } from "./TuningControls";
 import { DebugLog } from "./DebugLog";
+import { Temperatures } from "./TemperatureControls";
+import { MoveControls } from "./MotionControls";
 import { SPEED_PRESETS } from "./tuning.ts";
 import { Group, Row, SettingsIcon, Tile } from "./ui";
 import { fmt, label, MACHINE_STATUS, PRINT_ERROR, PRINT_STATUS, progress } from "./labels";
@@ -189,58 +191,6 @@ function AutoRefill(props: { canvas?: Canvas }) {
         Auto refill {props.canvas?.auto_refill ? "on" : "off"}
       </Text>
     </Show>
-  );
-}
-
-/** How close to its target a heater counts as there, in °C. */
-const AT_TARGET = 2;
-
-function Temperature(props: { name: string; current?: number; target?: number; note?: string }) {
-  const deg = (n?: number) => (n === undefined ? "-" : (Math.round(n * 10) / 10).toFixed(1));
-  const ratio = () => {
-    const { current, target } = props;
-    return current !== undefined && target ? Math.min(100, (current / target) * 100) : 0;
-  };
-  const state = () => {
-    const { current, target } = props;
-    if (current === undefined || !target) return { tone: "off", text: "Heater off" };
-    const gap = target - current;
-    if (gap > AT_TARGET) return { tone: "heating", text: `Heating · ${Math.round(gap)} °C to go` };
-    if (gap < -AT_TARGET) return { tone: "heating", text: "Cooling down" };
-    return { tone: "ready", text: "At target" };
-  };
-  return (
-    <div class="tile temp">
-      <Text tone="muted" size="xs">
-        {props.name}
-      </Text>
-      <Text class="value reading" weight="semibold">
-        {deg(props.current)} °C
-      </Text>
-      <div
-        class={`meter ${state().tone}`}
-        role="progressbar"
-        aria-label={`${props.name} temperature against its target`}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(ratio())}
-      >
-        <div style={{ width: `${ratio()}%` }} />
-      </div>
-      <div class="split">
-        <Text tone="muted" size="xs">
-          {props.note ? "Read only" : "Target"}
-        </Text>
-        <Show when={!props.note}>
-          <Text class="value" weight="semibold">
-            {deg(props.target)} °C
-          </Text>
-        </Show>
-      </div>
-      <Text tone="muted" size="xs">
-        {props.note ?? state().text}
-      </Text>
-    </div>
   );
 }
 
@@ -632,25 +582,7 @@ export default function App() {
                 <Show when={p().status}>
                   {(s) => (
                     <>
-                      <Group title="Temperatures" class="major">
-                        <div class="tiles">
-                          <Temperature
-                            name="Nozzle"
-                            current={s().TempOfNozzle}
-                            target={s().TempTargetNozzle}
-                          />
-                          <Temperature
-                            name="Bed"
-                            current={s().TempOfHotbed}
-                            target={s().TempTargetHotbed}
-                          />
-                          <Temperature
-                            name="Chamber"
-                            current={s().TempOfBox}
-                            note="No chamber heater"
-                          />
-                        </div>
-                      </Group>
+                      <Temperatures printer={p()} status={s()} onDone={refresh} />
 
                       <Group title="Fans" class="minor" action={<FansOff tuning={tuning} />}>
                         <FanSliders tuning={tuning} />
@@ -711,18 +643,11 @@ export default function App() {
                 >
                   {(s) => (
                     <>
-                      <Group title="Position" class="major">
-                        <div class="tiles">
-                          <For each={["X", "Y", "Z"]}>
-                            {(axis, i) => (
-                              <Tile
-                                name={axis}
-                                value={`${mm(s().CurrenCoord?.split(",")[i()])} mm`}
-                              />
-                            )}
-                          </For>
-                        </div>
-                      </Group>
+                      <MoveControls
+                        printer={p()}
+                        position={(i) => mm(s().CurrenCoord?.split(",")[i])}
+                        onDone={refresh}
+                      />
                       <Group title="Machine" class="minor">
                         <Stack gap="0">
                           <Row name="Z offset" value={`${mm(s().ZOffset, 3)} mm`} />
