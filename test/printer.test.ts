@@ -1,0 +1,59 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { AckError, SdcpPrinter } from "../src/server/printer.ts";
+
+class FakeSocket extends EventTarget {
+  static OPEN = 1;
+  static last: FakeSocket;
+  readyState = 1;
+  sent: Array<{ Data: { RequestID: string } }> = [];
+
+  constructor() {
+    super();
+    FakeSocket.last = this;
+  }
+  send(raw: string) {
+    this.sent.push(JSON.parse(raw));
+  }
+  close() {}
+  reply(data: unknown) {
+    const message = {
+      Topic: "sdcp/response/x",
+      Data: { RequestID: this.sent.at(-1)!.Data.RequestID, Data: data },
+    };
+    this.dispatchEvent(new MessageEvent("message", { data: JSON.stringify(message) }));
+  }
+}
+
+describe("SdcpPrinter.request", () => {
+  let printer: SdcpPrinter;
+  afterEach(() => {
+    printer.stop();
+    vi.unstubAllGlobals();
+  });
+
+  const send = async (cmd: number, reply: unknown) => {
+    vi.stubGlobal("WebSocket", FakeSocket);
+    printer = new SdcpPrinter("192.0.2.1", "x");
+    printer.start();
+    await vi.waitFor(() => expect(FakeSocket.last).toBeDefined());
+    const result = printer.request(cmd, {}, 200);
+    FakeSocket.last.reply(reply);
+    return result;
+  };
+
+  it.each([{ Ack: 0, VideoUrl: "a" }, { canvas_list: [] }])("resolves with %j", async (data) => {
+    await expect(send(386, data)).resolves.toEqual(data);
+  });
+
+  it.each([1, -1])("rejects on Ack %i", async (ack) => {
+    const result = send(129, { Ack: ack });
+    await expect(result).rejects.toBeInstanceOf(AckError);
+    await expect(result).rejects.toMatchObject({ cmd: 129, ack });
+  });
+
+  it("names the reason a print did not start", async () => {
+    await expect(send(128, { Ack: 2 })).rejects.toThrow(
+      "the printer refused command 128: file not found (Ack 2)",
+    );
+  });
+});

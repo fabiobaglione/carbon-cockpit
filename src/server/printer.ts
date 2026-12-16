@@ -18,6 +18,31 @@ export const Cmd = {
   VideoStream: 386,
 } as const;
 
+/** The printer answered a command with a non-zero `Ack`: it refused it. */
+export class AckError extends Error {
+  cmd: number;
+  ack: unknown;
+
+  constructor(cmd: number, ack: unknown) {
+    const reason = cmd === 128 && typeof ack === "number" ? START_PRINT_ACK[ack] : undefined;
+    super(`the printer refused command ${cmd}: ${reason ? `${reason} ` : ""}(Ack ${String(ack)})`);
+    this.name = "AckError";
+    this.cmd = cmd;
+    this.ack = ack;
+  }
+}
+
+/** What a non-zero Ack means for command 128. The codes of other commands are not documented. */
+const START_PRINT_ACK: Record<number, string> = {
+  1: "printer busy",
+  2: "file not found",
+  3: "MD5 check failed",
+  4: "file I/O error",
+  5: "invalid resolution",
+  6: "unknown file format",
+  7: "file is for another printer model",
+};
+
 export type PrinterSnapshot = {
   configured: boolean;
   ip: string | null;
@@ -33,7 +58,7 @@ export type LogEntry = { at: number; dir: "in" | "out"; message: unknown };
 
 export interface Printer {
   snapshot(): PrinterSnapshot;
-  /** Send a command and resolve with the response `Data.Data`. */
+  /** Send a command and resolve with the response `Data.Data`. Rejects with `AckError` on a non-zero `Ack`. */
   request(cmd: number, data?: Record<string, unknown>, timeoutMs?: number): Promise<unknown>;
   /** The most recent raw messages in both directions, oldest first. */
   messages(): LogEntry[];
@@ -186,7 +211,10 @@ export class SdcpPrinter implements Printer {
     if (requestId && pending && msg.Topic?.startsWith("sdcp/response/")) {
       clearTimeout(pending.timer);
       this.#pending.delete(requestId);
-      pending.resolve(msg.Data?.Data);
+      const data = msg.Data?.Data;
+      const ack = (data as { Ack?: unknown } | null | undefined)?.Ack;
+      if (ack !== undefined && ack !== 0) pending.reject(new AckError(pending.cmd, ack));
+      else pending.resolve(data);
     }
   }
 }

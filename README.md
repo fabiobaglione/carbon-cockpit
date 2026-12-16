@@ -50,6 +50,8 @@ Running it needs x86_64, glibc 2.38 or newer (Ubuntu 24.04, Debian 13) and `webk
 
 The UI only reads from the printer. Control commands are not implemented yet. The server has no authentication, so keep it on a trusted network (it binds to `127.0.0.1` by default).
 
+Changes (such as saving the printer IP) are accepted only from the app's own page, opened by IP address or as `localhost`, to keep other websites out. To use a domain, open the app by IP address and add it with **Settings → Whitelist an IP or domain**, or list it in `ALLOWED_HOSTS`, comma-separated (`ALLOWED_HOSTS=nas.lan,printer.home`).
+
 This is an independent project, not affiliated with or endorsed by Elegoo.
 
 ## Contributing

@@ -1,6 +1,7 @@
 import {
   Badge,
   Button,
+  Checkbox,
   Island,
   IslandContent,
   Progress,
@@ -18,7 +19,7 @@ import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import "@codeui/solid/obsidian.css";
 import "./index.css";
 import { unwrap } from "./unwrap.ts";
-import { getCanvas, getMessages, getPrinter, getVideo, setPrinterIp } from "./api.ts";
+import { getCanvas, getMessages, getPrinter, getVideo, saveSettings } from "./api.ts";
 import { type Canvas, type LogEntry, type PrinterSnapshot } from "./types";
 import { FAN_NAMES, Group, Raw, Row, Tile } from "./ui";
 import { fmt, json, label, MACHINE_STATUS, PRINT_ERROR, PRINT_STATUS, progress } from "./labels";
@@ -116,13 +117,25 @@ function CanvasTrays(props: { canvas: Canvas }) {
   );
 }
 
-function Settings(props: { open: boolean; ip: string; onClose: () => void; onSaved: () => void }) {
+function Settings(props: {
+  open: boolean;
+  ip: string;
+  allowedHosts: string[];
+  onClose: () => void;
+  onSaved: () => void;
+}) {
   // Null until the user types, so the field starts from the current address.
   const [draft, setDraft] = createSignal<string | null>(null);
+  const [whitelist, setWhitelist] = createSignal<boolean | null>(null);
+  const [hosts, setHosts] = createSignal<string | null>(null);
+  const whitelisting = () => whitelist() ?? props.allowedHosts.length > 0;
+  const hostList = () => hosts() ?? props.allowedHosts.join(", ");
   const [error, setError] = createSignal("");
   const [saving, setSaving] = createSignal(false);
   const close = () => {
     setDraft(null);
+    setWhitelist(null);
+    setHosts(null);
     setError("");
     props.onClose();
   };
@@ -132,7 +145,7 @@ function Settings(props: { open: boolean; ip: string; onClose: () => void; onSav
     setSaving(true);
     setError("");
     try {
-      await unwrap(setPrinterIp(draft() ?? props.ip));
+      await unwrap(saveSettings(draft() ?? props.ip, whitelisting() ? hostList() : ""));
       close();
       props.onSaved();
     } catch (e) {
@@ -155,9 +168,37 @@ function Settings(props: { open: boolean; ip: string; onClose: () => void; onSav
               setDraft(value);
               setError("");
             }}
-            validationState={error() ? "invalid" : "valid"}
-            errorMessage={error()}
           />
+          <Stack gap="3" style={{ "margin-top": "var(--cui-space-4)" }}>
+            <Checkbox
+              label="Whitelist an IP or domain"
+              description="Allow changes when the app is opened from these addresses. Other IPs and localhost are always allowed."
+              checked={whitelisting()}
+              onChange={(value) => {
+                setWhitelist(value);
+                setError("");
+              }}
+            />
+            <Show when={whitelisting()}>
+              <TextField
+                label="IP addresses or domains"
+                placeholder="nas.lan, printer.home"
+                description="Separate several with commas."
+                autocomplete="off"
+                spellcheck={false}
+                value={hostList()}
+                onChange={(value) => {
+                  setHosts(value);
+                  setError("");
+                }}
+              />
+            </Show>
+            <Show when={error()}>
+              <Text tone="danger" role="alert">
+                {error()}
+              </Text>
+            </Show>
+          </Stack>
         </DialogPanelContent>
         <DialogPanelFooter>
           <Button type="button" variant="secondary" onClick={close}>
@@ -237,6 +278,7 @@ export default function App() {
       <Settings
         open={showSettings()}
         ip={printer()?.ip ?? ""}
+        allowedHosts={printer()?.allowedHosts ?? []}
         onClose={() => setShowSettings(false)}
         onSaved={() => {
           setMessages([]);
