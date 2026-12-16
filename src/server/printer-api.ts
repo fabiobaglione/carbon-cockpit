@@ -1,9 +1,22 @@
+import { allowedActions, runAction } from "./commands.ts";
 import { Cmd, discover, type Printer } from "./printer.ts";
 
-/** Read-only operations on the printer: nothing here changes it. */
+const PRINT_ACTIONS = ["pause", "resume", "stop"] as const;
+
+/** Operations on the printer. Only `controlPrint` changes what it is doing. */
 export function printerApi(printer: Printer) {
   return {
-    snapshot: () => printer.snapshot(),
+    snapshot: () => {
+      const snapshot = printer.snapshot();
+      return { ...snapshot, actions: allowedActions(snapshot) };
+    },
+
+    /** Pause, resume or stop the print. `input` comes from the browser, so it is checked here. */
+    async controlPrint(input: unknown) {
+      const action = PRINT_ACTIONS.find((a) => a === input);
+      if (!action) throw new Error(`unknown print action: ${String(input)}`);
+      await runAction(printer, action);
+    },
 
     /** Raw SDCP traffic in both directions, to compare the printer with docs/SDCP.md. */
     messages: () => printer.messages(),

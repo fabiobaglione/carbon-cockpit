@@ -2,7 +2,7 @@
   "name": "carbon-cockpit",
   "version": "0.1.1",
   "private": true,
-  "description": "Read-only web UI for an Elegoo Centauri Carbon 3D printer: one SolidJS 2 app with server functions",
+  "description": "Web UI for an Elegoo Centauri Carbon 3D printer: one SolidJS 2 app with server functions",
   "type": "module",
   "scripts": {
     "dev": "node --env-file-if-exists=.env node_modules/vite/bin/vite.js",

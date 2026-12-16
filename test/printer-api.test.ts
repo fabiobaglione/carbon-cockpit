@@ -50,9 +50,43 @@ describe("printer api", () => {
     await expect(printerApi(new NoPrinter()).canvas()).rejects.toThrow("printer not connected");
   });
 
-  it("exposes no operation that changes the printer", () => {
+  const printing = (print: number, requests: Array<[number, unknown]>): Printer => ({
+    ...stub(requests),
+    snapshot: () => ({
+      ...stub(requests).snapshot(),
+      statusAt: Date.now(),
+      status: { CurrentStatus: [1], PrintInfo: { Status: print } },
+    }),
+  });
+
+  it.each([
+    ["pause", 13, 129],
+    ["resume", 6, 131],
+    ["stop", 13, 130],
+  ])("sends %s as command %i", async (action, print, cmd) => {
+    const requests: Array<[number, unknown]> = [];
+    await printerApi(printing(print, requests)).controlPrint(action);
+    expect(requests).toEqual([[cmd, {}]]);
+  });
+
+  it("sends nothing for an unknown action or one the state does not allow", async () => {
+    const requests: Array<[number, unknown]> = [];
+    const api = printerApi(printing(13, requests));
+    await expect(api.controlPrint("home")).rejects.toThrow("unknown print action");
+    await expect(api.controlPrint("resume")).rejects.toThrow("the print is not paused");
+    expect(requests).toEqual([]);
+  });
+
+  it("reports the actions the printer's state allows", () => {
+    expect(printerApi(printing(13, [])).snapshot().actions).toEqual(["pause", "stop"]);
+    expect(printerApi(printing(6, [])).snapshot().actions).toEqual(["resume", "stop"]);
+    expect(printerApi(new NoPrinter()).snapshot().actions).toEqual([]);
+  });
+
+  it("exposes print control as the only operation that changes the printer", () => {
     expect(Object.keys(printerApi(stub([])))).toEqual([
       "snapshot",
+      "controlPrint",
       "messages",
       "video",
       "canvas",

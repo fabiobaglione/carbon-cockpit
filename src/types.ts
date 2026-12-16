@@ -1,3 +1,5 @@
+import type { Action } from "./server/commands.ts";
+
 export type Status = {
   CurrentStatus?: number[];
   PreviousStatus?: number;
@@ -38,6 +40,8 @@ export type PrinterSnapshot = {
   statusAt: number | null;
   status: Status | null;
   attributes: Attributes | null;
+  /** What the printer's state allows right now. */
+  actions: Action[];
   /** Addresses whitelisted in the settings to change things. */
   allowedHosts: string[];
 };
