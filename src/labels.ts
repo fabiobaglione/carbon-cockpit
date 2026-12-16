@@ -5,6 +5,10 @@ export const MACHINE_STATUS = [
   "Calibrating",
   "Device testing",
   "Leveling",
+  "Unknown (6)",
+  "Unknown (7)",
+  "File checking",
+  "Homing",
 ];
 
 // From the SDCP spec. The Centauri may report other values: the UI shows unknown ones as numbers.

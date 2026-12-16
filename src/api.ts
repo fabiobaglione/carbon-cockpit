@@ -7,6 +7,8 @@ import { api, setPrinterIp as applyPrinterIp } from "./server/instance.ts";
 import { loadAllowedHosts, parseHosts, saveAllowedHosts } from "./server/config.ts";
 import { originRefusal } from "./server/origin.ts";
 import type { Action } from "./server/commands.ts";
+import type { Targets } from "./heat.ts";
+import type { Move } from "./motion.ts";
 import type { Tuning } from "./tuning.ts";
 import type { Canvas, Failure, LogEntry, PrinterSnapshot, Video } from "./types.ts";
 
@@ -47,6 +49,20 @@ export async function controlPrint(action: Action): Promise<null | Failure> {
 export async function tunePrinter(change: Tuning): Promise<null | Failure> {
   return command(async () => {
     await api().tune(change);
+    return null;
+  });
+}
+
+export async function setTemperatures(targets: Targets): Promise<null | Failure> {
+  return command(async () => {
+    await api().heat(targets);
+    return null;
+  });
+}
+
+export async function movePrinter(move: Move): Promise<null | Failure> {
+  return command(async () => {
+    await api().move(move);
     return null;
   });
 }

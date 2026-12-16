@@ -1,3 +1,5 @@
+import { HEATERS, type Heater } from "../heat.ts";
+import { AXES, HOME_AXES, JOG_STEPS, MAX_STEP_TO_NOZZLE } from "../motion.ts";
 import type { Status } from "../types.ts";
 import { FANS, SPEED_PRESETS } from "../tuning.ts";
 import { allowedActions, runAction, type Action } from "./commands.ts";
@@ -38,7 +40,38 @@ function tuning(input: unknown, status: Status | null): [Action, Record<string, 
   throw new Error(`unknown tuning: ${String(kind)}`);
 }
 
-/** Operations on the printer. Only `controlPrint` and `tune` change what it is doing. */
+/** One `Data` per heater, clamped to its limits. All of `input` is checked before anything is sent. */
+function temperatures(input: unknown) {
+  const entries = Object.entries((input ?? {}) as Record<string, unknown>);
+  if (entries.length === 0) throw new Error("no temperature to set");
+  return entries.map(([heater, value]) => {
+    if (!Object.hasOwn(HEATERS, heater)) throw new Error(`unknown heater: ${heater}`);
+    if (typeof value !== "number" || !Number.isFinite(value))
+      throw new Error(`invalid ${heater} temperature: ${String(value)}`);
+    const { key, max } = HEATERS[heater as Heater];
+    return { [key]: Math.min(max, Math.max(0, Math.round(value))) };
+  });
+}
+
+/** The action and `Data` for a move. */
+function motion(input: unknown): [Action, Record<string, unknown>] {
+  const { kind, axis, step } = (input ?? {}) as Record<string, unknown>;
+  if (kind === "home") {
+    if (!HOME_AXES.some((a) => a === axis)) throw new Error(`unknown axis: ${String(axis)}`);
+    return ["home", { Axis: axis }];
+  }
+  if (kind === "jog") {
+    if (!AXES.some((a) => a === axis)) throw new Error(`unknown axis: ${String(axis)}`);
+    if (typeof step !== "number" || !JOG_STEPS.includes(Math.abs(step)))
+      throw new Error(`invalid step: ${String(step)}`);
+    if (axis === "Z" && step < -MAX_STEP_TO_NOZZLE)
+      throw new Error(`the bed moves at most ${MAX_STEP_TO_NOZZLE} mm at a time toward the nozzle`);
+    return ["jog", { Axis: axis, Step: step }];
+  }
+  throw new Error(`unknown move: ${String(kind)}`);
+}
+
+/** Operations on the printer. */
 export function printerApi(printer: Printer) {
   return {
     snapshot: () => {
@@ -58,6 +91,23 @@ export function printerApi(printer: Printer) {
       const [action, data] = tuning(input, printer.snapshot().status as Status | null);
       await runAction(printer, action, data);
       // Do not wait for the 5 s poll to show the new value.
+      void printer.request(Cmd.RefreshStatus).catch(() => {});
+    },
+
+    /** Set the nozzle target, the bed target or both. */
+    async heat(input: unknown) {
+      try {
+        // One command per heater, like the printer's own UI.
+        for (const data of temperatures(input)) await runAction(printer, "temperature", data);
+      } finally {
+        void printer.request(Cmd.RefreshStatus).catch(() => {});
+      }
+    },
+
+    /** Home or jog the axes. */
+    async move(input: unknown) {
+      const [action, data] = motion(input);
+      await runAction(printer, action, data);
       void printer.request(Cmd.RefreshStatus).catch(() => {});
     },
 

@@ -1,11 +1,4 @@
-import {
-  Button,
-  SegmentedControl,
-  SegmentedControlItem,
-  Slider,
-  Switch,
-  Text,
-} from "@codeui/solid";
+import { Button, Slider, Switch, Text } from "@codeui/solid";
 import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
 import { tunePrinter } from "./api.ts";
 import { FANS, SPEED_PRESETS, type Fan, type Tuning } from "./tuning.ts";
@@ -110,28 +103,29 @@ export function TuningError(props: { tuning: Controller }) {
 }
 
 export function SpeedMode(props: { tuning: Controller }) {
+  // Plain buttons on purpose: a SegmentedControl selects its first option by itself when
+  // the value matches none, and calls onChange, which would send Silent to the printer.
   return (
     <div class="inline-row">
       <Text tone="muted" size="xs">
         Speed mode
       </Text>
-      <SegmentedControl
-        aria-label="Speed mode"
-        class="segments"
-        size="md"
-        // A speed that is not a preset (set elsewhere) selects nothing.
-        value={String(props.tuning.speed() ?? "")}
-        disabled={props.tuning.locked("speed")}
-        onChange={(value) => void props.tuning.send({ kind: "speed", value: Number(value) })}
-      >
+      <div class="choices" role="group" aria-label="Speed mode">
         <For each={SPEED_PRESETS}>
           {(preset) => (
-            <SegmentedControlItem value={String(preset.pct)}>
+            <Button
+              size="md"
+              variant="secondary"
+              ghost={props.tuning.speed() !== preset.pct}
+              aria-pressed={props.tuning.speed() === preset.pct ? "true" : "false"}
+              disabled={props.tuning.locked("speed")}
+              onClick={() => void props.tuning.send({ kind: "speed", value: preset.pct })}
+            >
               {preset.name} {preset.pct}%
-            </SegmentedControlItem>
+            </Button>
           )}
         </For>
-      </SegmentedControl>
+      </div>
     </div>
   );
 }

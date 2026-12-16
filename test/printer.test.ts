@@ -51,6 +51,12 @@ describe("SdcpPrinter.request", () => {
     await expect(result).rejects.toMatchObject({ cmd: 129, ack });
   });
 
+  it("says that an axis must be homed before a jog", async () => {
+    await expect(send(401, { Ack: 3 })).rejects.toThrow(
+      "the printer refused command 401: home this axis before moving it (Ack 3)",
+    );
+  });
+
   it("names the reason a print did not start", async () => {
     await expect(send(128, { Ack: 2 })).rejects.toThrow(
       "the printer refused command 128: file not found (Ack 2)",

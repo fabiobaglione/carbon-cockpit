@@ -11,7 +11,7 @@ Set the printer IP with the **Settings** button. It is saved per user (`~/.confi
 
 ![Carbon Cockpit dashboard (sample data)](docs/screenshot.png)
 
-The page shows live status, the camera and a message log, and can pause, resume and stop a print.
+The page shows live status, the camera and a message log. It can pause, resume and stop a print, set temperatures, speed, fans and the light, and home or jog the axes.
 
 ## Requirements
 
@@ -48,7 +48,7 @@ Running it needs x86_64, glibc 2.38 or newer (Ubuntu 24.04, Debian 13) and `webk
 
 ## Status
 
-Pause, resume and stop are the only print controls so far. The server has no authentication, so anyone who can open the app can use them: keep it on a trusted network (it binds to `127.0.0.1` by default).
+The server has no authentication, so anyone who can open the app can control the printer, including heating it and moving its axes: keep it on a trusted network (it binds to `127.0.0.1` by default).
 
 Changes (such as saving the printer IP) are accepted only from the app's own page, opened by IP address or as `localhost`, to keep other websites out. To use a domain, open the app by IP address and add it with **Settings → Whitelist an IP or domain**, or list it in `ALLOWED_HOSTS`, comma-separated (`ALLOWED_HOSTS=nas.lan,printer.home`).
 

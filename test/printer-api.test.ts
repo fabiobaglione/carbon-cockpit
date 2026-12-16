@@ -84,6 +84,7 @@ describe("printer api", () => {
       "light",
       "fan",
       "speed",
+      "temperature",
     ]);
     expect(printerApi(printing(6, [])).snapshot().actions).toEqual([
       "resume",
@@ -91,6 +92,7 @@ describe("printer api", () => {
       "light",
       "fan",
       "speed",
+      "temperature",
     ]);
     expect(printerApi(new NoPrinter()).snapshot().actions).toEqual([]);
   });
@@ -143,11 +145,73 @@ describe("printer api", () => {
     expect(requests).toEqual([]);
   });
 
-  it("exposes print control and tuning as the only operations that change the printer", () => {
+  it.each<[unknown, object[]]>([
+    [{ nozzle: 215 }, [{ TempTargetNozzle: 215 }]],
+    [{ bed: 0 }, [{ TempTargetHotbed: 0 }]],
+    [{ nozzle: 240, bed: 70 }, [{ TempTargetNozzle: 240 }, { TempTargetHotbed: 70 }]],
+    [{ nozzle: 999 }, [{ TempTargetNozzle: 320 }]],
+    [{ bed: 500 }, [{ TempTargetHotbed: 110 }]],
+    [{ bed: -20 }, [{ TempTargetHotbed: 0 }]],
+    [{ nozzle: 209.6 }, [{ TempTargetNozzle: 210 }]],
+  ])("heats %j, then asks for a fresh status", async (targets, data) => {
+    const requests: Array<[number, unknown]> = [];
+    await printerApi(tunable(requests)).heat(targets);
+    expect(requests).toEqual([...data.map((d) => [403, d]), [0, undefined]]);
+  });
+
+  it.each<[unknown, string]>([
+    [null, "no temperature"],
+    [{}, "no temperature"],
+    [{ chamber: 40 }, "unknown heater"],
+    [{ nozzle: "hot" }, "invalid nozzle temperature"],
+    [{ nozzle: 210, bed: NaN }, "invalid bed temperature"],
+  ])("sets no temperature for %j", async (targets, error) => {
+    const requests: Array<[number, unknown]> = [];
+    await expect(printerApi(tunable(requests)).heat(targets)).rejects.toThrow(error);
+    expect(requests.filter(([cmd]) => cmd !== 0)).toEqual([]);
+  });
+
+  const idle = { CurrentStatus: [0], PrintInfo: { Status: 0 } };
+
+  it.each<[unknown, number, object]>([
+    [{ kind: "home", axis: "XYZ" }, 402, { Axis: "XYZ" }],
+    [{ kind: "home", axis: "Z" }, 402, { Axis: "Z" }],
+    [{ kind: "jog", axis: "X", step: -50 }, 401, { Axis: "X", Step: -50 }],
+    [{ kind: "jog", axis: "Y", step: 0.1 }, 401, { Axis: "Y", Step: 0.1 }],
+    [{ kind: "jog", axis: "Z", step: 50 }, 401, { Axis: "Z", Step: 50 }],
+    [{ kind: "jog", axis: "Z", step: -10 }, 401, { Axis: "Z", Step: -10 }],
+  ])("moves %j", async (move, cmd, data) => {
+    const requests: Array<[number, unknown]> = [];
+    await printerApi(tunable(requests, idle)).move(move);
+    expect(requests).toEqual([
+      [cmd, data],
+      [0, undefined],
+    ]);
+  });
+
+  it.each<[unknown, object, string]>([
+    [null, idle, "unknown move"],
+    [{ kind: "home", axis: "E" }, idle, "unknown axis"],
+    [{ kind: "jog", axis: "XYZ", step: 1 }, idle, "unknown axis"],
+    [{ kind: "jog", axis: "X", step: 0 }, idle, "invalid step"],
+    [{ kind: "jog", axis: "X", step: 500 }, idle, "invalid step"],
+    [{ kind: "jog", axis: "X", step: "10" }, idle, "invalid step"],
+    [{ kind: "jog", axis: "Z", step: -50 }, idle, "at most 10 mm"],
+    [{ kind: "jog", axis: "X", step: 10 }, {}, "not idle"],
+    [{ kind: "home", axis: "XYZ" }, { CurrentStatus: [0], PrintInfo: { Status: 6 } }, "not idle"],
+  ])("does not move for %j with %j", async (move, status, error) => {
+    const requests: Array<[number, unknown]> = [];
+    await expect(printerApi(tunable(requests, status)).move(move)).rejects.toThrow(error);
+    expect(requests).toEqual([]);
+  });
+
+  it("exposes only these operations", () => {
     expect(Object.keys(printerApi(stub([])))).toEqual([
       "snapshot",
       "controlPrint",
       "tune",
+      "heat",
+      "move",
       "messages",
       "video",
       "canvas",

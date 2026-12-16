@@ -24,7 +24,7 @@ export class AckError extends Error {
   ack: unknown;
 
   constructor(cmd: number, ack: unknown) {
-    const reason = cmd === 128 && typeof ack === "number" ? START_PRINT_ACK[ack] : undefined;
+    const reason = typeof ack === "number" ? ACK_REASONS[cmd]?.[ack] : undefined;
     super(`the printer refused command ${cmd}: ${reason ? `${reason} ` : ""}(Ack ${String(ack)})`);
     this.name = "AckError";
     this.cmd = cmd;
@@ -32,15 +32,26 @@ export class AckError extends Error {
   }
 }
 
-/** What a non-zero Ack means for command 128. The codes of other commands are not documented. */
-const START_PRINT_ACK: Record<number, string> = {
-  1: "printer busy",
-  2: "file not found",
-  3: "MD5 check failed",
-  4: "file I/O error",
-  5: "invalid resolution",
-  6: "unknown file format",
-  7: "file is for another printer model",
+/** What a non-zero Ack means, for the commands where it is known (see docs/CONTROLS.md). */
+const ACK_REASONS: Record<number, Record<number, string>> = {
+  // Start print.
+  128: {
+    1: "printer busy",
+    2: "file not found",
+    3: "MD5 check failed",
+    4: "file I/O error",
+    5: "invalid resolution",
+    6: "unknown file format",
+    7: "file is for another printer model",
+  },
+  // Jog.
+  401: {
+    1: "printer busy",
+    2: "invalid parameter",
+    3: "home this axis before moving it",
+    4: "homing failed",
+    5: "homing failed",
+  },
 };
 
 export type PrinterSnapshot = {
