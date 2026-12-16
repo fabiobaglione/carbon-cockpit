@@ -334,3 +334,12 @@ body {
   align-items: center;
   gap: var(--cui-space-3);
 }
+
+.choices {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cui-space-0-5);
+  padding: var(--cui-space-0-5);
+  border-radius: var(--cui-radius-md);
+  background: var(--cui-surface-input);
+}
