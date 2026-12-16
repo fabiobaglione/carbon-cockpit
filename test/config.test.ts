@@ -2,7 +2,15 @@ import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
-import { configFile, loadPrinterIp, parseAddress, savePrinterIp } from "../src/server/config.ts";
+import {
+  configFile,
+  loadAllowedHosts,
+  loadPrinterIp,
+  parseAddress,
+  parseHosts,
+  saveAllowedHosts,
+  savePrinterIp,
+} from "../src/server/config.ts";
 
 const dirs: string[] = [];
 const tempFile = () => {
@@ -29,6 +37,22 @@ describe("config", () => {
     expect(loadPrinterIp(path)).toBeNull();
     savePrinterIp("192.168.1.130", path);
     expect(loadPrinterIp(path)).toBe("192.168.1.130");
+  });
+
+  it("keeps the printer IP and the whitelist when the other is saved", () => {
+    const path = tempFile();
+    expect(loadAllowedHosts(path)).toEqual([]);
+    savePrinterIp("192.168.1.130", path);
+    saveAllowedHosts(["nas.lan"], path);
+    savePrinterIp("192.168.1.131", path);
+    expect(loadPrinterIp(path)).toBe("192.168.1.131");
+    expect(loadAllowedHosts(path)).toEqual(["nas.lan"]);
+  });
+
+  it("parses a whitelist", () => {
+    expect(parseHosts(" NAS.lan, 10.0.0.5,, nas.lan ")).toEqual(["nas.lan", "10.0.0.5"]);
+    expect(parseHosts("")).toEqual([]);
+    expect(() => parseHosts("nas.lan, http://x")).toThrow('"http://x" is not');
   });
 
   it("ignores a corrupt file", () => {

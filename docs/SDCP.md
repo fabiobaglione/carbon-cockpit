@@ -2,6 +2,8 @@
 
 Sources: the official spec (<https://github.com/cbd-tech/SDCP-Smart-Device-Control-Protocol-V3.0.0>, written for CBD resin printers) and the community notes for the Centauri Carbon (<https://github.com/OpenCentauri/OpenCentauri/blob/main/docs/software/api.md>), which list where the printer differs. Where they disagree, the Centauri notes win. Re-fetch the raw files with `gh api -H "Accept: application/vnd.github.raw" repos/<owner>/<repo>/contents/<path>`.
 
+Control commands, upload and print, and what OrcaSlicer and the printer's own web UI send are in [CONTROLS.md](CONTROLS.md).
+
 ## Connection
 
 - Discovery: send the UDP string `M99999` to port 3000 (broadcast, or unicast to the printer IP). The reply is JSON with `Data.MainboardID`, `MainboardIP`, `Name`, `FirmwareVersion`.

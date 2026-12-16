@@ -38,6 +38,8 @@ export type PrinterSnapshot = {
   statusAt: number | null;
   status: Status | null;
   attributes: Attributes | null;
+  /** Addresses whitelisted in the settings to change things. */
+  allowedHosts: string[];
 };
 
 export type LogEntry = { at: number; dir: "in" | "out"; message: unknown };

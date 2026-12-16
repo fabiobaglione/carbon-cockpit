@@ -28,17 +28,48 @@ export function parseAddress(input: unknown): string | null {
     : null;
 }
 
-export function loadPrinterIp(path = configFile()): string | null {
+/** A comma-separated list of addresses, lowercased; throws on one that is not valid. */
+export function parseHosts(input: unknown): string[] {
+  if (typeof input !== "string") throw new Error("Enter IP addresses or domains");
+  const hosts = input
+    .split(",")
+    .map((h) => h.trim().toLowerCase())
+    .filter(Boolean);
+  for (const host of hosts)
+    if (!parseAddress(host))
+      throw new Error(`"${host}" is not an IP address or a domain, such as nas.lan`);
+  return [...new Set(hosts)];
+}
+
+function read(path: string): { printerIp?: unknown; allowedHosts?: unknown } {
   try {
-    return parseAddress(JSON.parse(readFileSync(path, "utf8"))?.printerIp);
+    return JSON.parse(readFileSync(path, "utf8")) ?? {};
   } catch {
-    return null; // no file yet, or not valid JSON
+    return {}; // no file yet, or not valid JSON
   }
 }
 
-export function savePrinterIp(ip: string, path = configFile()) {
+function save(path: string, patch: Record<string, unknown>) {
   mkdirSync(dirname(path), { recursive: true });
   // Write and rename, so a crash cannot leave a half-written file.
-  writeFileSync(path + ".tmp", JSON.stringify({ printerIp: ip }, null, 2) + "\n");
+  writeFileSync(path + ".tmp", JSON.stringify({ ...read(path), ...patch }, null, 2) + "\n");
   renameSync(path + ".tmp", path);
+}
+
+export function loadPrinterIp(path = configFile()): string | null {
+  return parseAddress(read(path).printerIp);
+}
+
+export function savePrinterIp(ip: string, path = configFile()) {
+  save(path, { printerIp: ip });
+}
+
+/** The addresses whitelisted in the settings, on top of ALLOWED_HOSTS. */
+export function loadAllowedHosts(path = configFile()): string[] {
+  const hosts = read(path).allowedHosts;
+  return Array.isArray(hosts) ? hosts.filter((h) => parseAddress(h) !== null) : [];
+}
+
+export function saveAllowedHosts(hosts: string[], path = configFile()) {
+  save(path, { allowedHosts: hosts });
 }

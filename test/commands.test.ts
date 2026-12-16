@@ -1,0 +1,79 @@
+import { describe, expect, it } from "vitest";
+import { refusal, runAction, type Action } from "../src/server/commands.ts";
+import { NoPrinter, type Printer, type PrinterSnapshot } from "../src/server/printer.ts";
+
+const snapshot = (machine: number[], print = 0): PrinterSnapshot => ({
+  configured: true,
+  ip: "192.168.1.5",
+  connected: true,
+  mainboardId: "x",
+  statusAt: Date.now(),
+  status: { CurrentStatus: machine, PrintInfo: { Status: print } },
+  attributes: null,
+});
+
+describe("action gates", () => {
+  it.each<[Action, number[], number, string | null]>([
+    ["pause", [1], 13, null],
+    ["pause", [0], 0, "no print is running"],
+    ["pause", [1], 5, "the print is already paused"],
+    ["pause", [1], 6, "the print is already paused"],
+    ["pause", [1], 7, "the print is stopping"],
+    ["pause", [1], 9, "no print is running"],
+    ["resume", [1], 6, null],
+    ["resume", [1], 13, "the print is not paused"],
+    ["resume", [0], 0, "the print is not paused"],
+    ["stop", [1], 13, null],
+    ["stop", [1], 6, null],
+    ["stop", [0], 6, null],
+    ["stop", [5], 0, null],
+    ["stop", [1], 7, "the print is already stopping"],
+    ["stop", [0], 9, "no print is running"],
+  ])("%s with machine %j and print status %i", (action, machine, print, expected) => {
+    expect(refusal(action, snapshot(machine, print))).toBe(expected);
+  });
+
+  it.each<[string, Partial<PrinterSnapshot>]>([
+    ["old", { statusAt: Date.now() - 60_000 }],
+    ["missing", { status: null, statusAt: null }],
+    ["malformed", { status: {} }],
+  ])("allows only stop when the status is %s", (_name, patch) => {
+    const s = { ...snapshot([1], 13), ...patch };
+    expect(refusal("pause", s)).toBe("the printer state is unknown");
+    expect(refusal("resume", s)).toBe("the printer state is unknown");
+    expect(refusal("stop", s)).toBeNull();
+  });
+
+  it("allows nothing while disconnected", () => {
+    for (const action of ["pause", "resume", "stop"] as const)
+      expect(refusal(action, new NoPrinter().snapshot())).toBe("printer not connected");
+  });
+});
+
+describe("runAction", () => {
+  const stub = (state: PrinterSnapshot, sent: number[]): Printer => ({
+    snapshot: () => state,
+    request: async (cmd) => (sent.push(cmd), { Ack: 0 }),
+    messages: () => [],
+    start() {},
+    stop() {},
+  });
+
+  it.each<[Action, number, number]>([
+    ["pause", 13, 129],
+    ["stop", 13, 130],
+    ["resume", 6, 131],
+  ])("sends %s", async (action, print, cmd) => {
+    const sent: number[] = [];
+    await runAction(stub(snapshot([1], print), sent), action);
+    expect(sent).toEqual([cmd]);
+  });
+
+  it("sends nothing when the state does not allow the action", async () => {
+    const sent: number[] = [];
+    await expect(runAction(stub(snapshot([0]), sent), "pause")).rejects.toThrow(
+      "cannot pause: no print is running",
+    );
+    expect(sent).toEqual([]);
+  });
+});
