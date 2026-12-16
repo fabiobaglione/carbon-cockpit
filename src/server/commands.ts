@@ -67,6 +67,11 @@ export function refusal(action: Action, snapshot: PrinterSnapshot, now = Date.no
   return gate.refuse(status.CurrentStatus, status.PrintInfo?.Status);
 }
 
+/** The actions the printer's state allows right now. */
+export function allowedActions(snapshot: PrinterSnapshot) {
+  return (Object.keys(ACTIONS) as Action[]).filter((a) => !refusal(a, snapshot));
+}
+
 /** Sends `action` if the printer's state allows it. Rejects when it does not, or when the printer refuses. */
 export async function runAction(
   printer: Printer,

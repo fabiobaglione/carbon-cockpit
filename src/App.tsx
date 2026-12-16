@@ -21,6 +21,7 @@ import "./index.css";
 import { unwrap } from "./unwrap.ts";
 import { getCanvas, getMessages, getPrinter, getVideo, saveSettings } from "./api.ts";
 import { type Canvas, type LogEntry, type PrinterSnapshot } from "./types";
+import { PrintControls } from "./PrintControls";
 import { FAN_NAMES, Group, Raw, Row, Tile } from "./ui";
 import { fmt, json, label, MACHINE_STATUS, PRINT_ERROR, PRINT_STATUS, progress } from "./labels";
 
@@ -321,6 +322,7 @@ export default function App() {
                             <Spinner label="Waiting for printer status" />
                             <Text tone="muted">Waiting for printer status…</Text>
                           </Stack>
+                          <PrintControls actions={p().actions} onDone={refresh} />
                         </Group>
                       ) : undefined
                     }
@@ -362,6 +364,11 @@ export default function App() {
                               {label(PRINT_ERROR, s().PrintInfo?.ErrorNumber)}
                             </Badge>
                           </Show>
+                          <PrintControls
+                            actions={p().actions}
+                            filename={s().PrintInfo?.Filename}
+                            onDone={refresh}
+                          />
                         </Group>
 
                         <Group title="Machine">

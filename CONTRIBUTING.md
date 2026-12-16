@@ -1,6 +1,6 @@
 # Contributing
 
-Carbon Cockpit: a read-only web UI for an Elegoo Centauri Carbon 3D printer (SDCP over WebSocket, port 3030). One SolidJS 2 app (CodeUI) built with `@solidjs/vite-plugin` in start mode: the browser UI and the server functions that talk to the printer ship together. Run `pnpm install` first.
+Carbon Cockpit: a web UI for an Elegoo Centauri Carbon 3D printer (SDCP over WebSocket, port 3030). One SolidJS 2 app (CodeUI) built with `@solidjs/vite-plugin` in start mode: the browser UI and the server functions that talk to the printer ship together. Run `pnpm install` first.
 
 ## Workflow
 
