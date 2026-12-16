@@ -12,4 +12,5 @@ export const SPEED_PRESETS = [
 export type Tuning =
   | { kind: "light"; value: boolean }
   | { kind: "speed"; value: number }
-  | { kind: "fan"; fan: Fan; value: number };
+  | { kind: "fan"; fan: Fan; value: number }
+  | { kind: "fansOff" };

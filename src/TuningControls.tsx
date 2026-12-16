@@ -1,18 +1,38 @@
-import { SegmentedControl, SegmentedControlItem, Slider, Switch, Text } from "@codeui/solid";
+import {
+  Button,
+  SegmentedControl,
+  SegmentedControlItem,
+  Slider,
+  Switch,
+  Text,
+} from "@codeui/solid";
 import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
 import { tunePrinter } from "./api.ts";
 import { FANS, SPEED_PRESETS, type Fan, type Tuning } from "./tuning.ts";
-import type { PrinterSnapshot } from "./types.ts";
+import type { PrinterSnapshot, Status } from "./types.ts";
 import { unwrap } from "./unwrap.ts";
-import { FAN_NAMES, Group } from "./ui";
+import { FAN_NAMES } from "./ui";
 
 /** How long the arrow keys must rest before the fan speed is sent. */
 const KEY_IDLE_MS = 500;
 /** How long to wait for the status to show a change before trusting the status again. */
 const CONFIRM_MS = 8000;
 
-/** Chamber light, print speed preset and the three fans. */
-export function TuningControls(props: { printer: PrinterSnapshot; onDone: () => Promise<void> }) {
+function shows(status: Status | null | undefined, change: Tuning) {
+  switch (change.kind) {
+    case "light":
+      return Boolean(status?.LightStatus?.SecondLight) === change.value;
+    case "speed":
+      return status?.PrintInfo?.PrintSpeedPct === change.value;
+    case "fan":
+      return status?.CurrentFanSpeed?.[change.fan] === change.value;
+    case "fansOff":
+      return FANS.every((fan) => status?.CurrentFanSpeed?.[fan] === 0);
+  }
+}
+
+/** The state shared by the tuning controls, which sit in different cards. */
+export function createTuning(printer: () => PrinterSnapshot | null, onDone: () => Promise<void>) {
   // A change the status does not show yet. Everything is locked meanwhile: a fan command
   // carries all three fans, so one built on the old status would undo this change.
   const [pending, setPending] = createSignal<Tuning | null>(null);
@@ -23,18 +43,12 @@ export function TuningControls(props: { printer: PrinterSnapshot; onDone: () => 
     sending = false;
     setPending(null);
   };
-  const status = () => props.printer.status;
-  const reported = (change: Tuning) =>
-    change.kind === "light"
-      ? Boolean(status()?.LightStatus?.SecondLight)
-      : change.kind === "speed"
-        ? status()?.PrintInfo?.PrintSpeedPct
-        : status()?.CurrentFanSpeed?.[change.fan];
+  const status = () => printer()?.status;
 
   createEffect(
     () => {
       const change = pending();
-      return change !== null && reported(change) === change.value;
+      return change !== null && shows(status(), change);
     },
     (confirmed) => {
       if (confirmed) release();
@@ -47,113 +61,147 @@ export function TuningControls(props: { printer: PrinterSnapshot; onDone: () => 
   });
 
   const send = async (change: Tuning) => {
-    if (sending || reported(change) === change.value) return;
+    if (sending || shows(status(), change)) return;
     sending = true;
     setPending(change);
     setError("");
     try {
       await unwrap(tunePrinter(change));
-      await props.onDone();
+      await onDone();
     } catch (e) {
       release();
       setError(e instanceof Error ? e.message : String(e));
     }
   };
-  const locked = (kind: Tuning["kind"]) =>
-    pending() !== null || !props.printer.actions.includes(kind);
 
-  const light = () => {
-    const change = pending();
-    return change?.kind === "light" ? change.value : Boolean(status()?.LightStatus?.SecondLight);
+  return {
+    send,
+    error,
+    locked: (action: "light" | "speed" | "fan") =>
+      pending() !== null || !printer()?.actions.includes(action),
+    light: () => {
+      const change = pending();
+      return change?.kind === "light" ? change.value : Boolean(status()?.LightStatus?.SecondLight);
+    },
+    speed: () => {
+      const change = pending();
+      return change?.kind === "speed" ? change.value : status()?.PrintInfo?.PrintSpeedPct;
+    },
+    fan: (name: Fan) => {
+      const change = pending();
+      if (change?.kind === "fansOff") return 0;
+      return change?.kind === "fan" && change.fan === name
+        ? change.value
+        : (status()?.CurrentFanSpeed?.[name] ?? 0);
+    },
   };
-  const speed = () => {
-    const change = pending();
-    return change?.kind === "speed" ? change.value : status()?.PrintInfo?.PrintSpeedPct;
-  };
-  const fan = (name: Fan) => {
-    const change = pending();
-    return change?.kind === "fan" && change.fan === name
-      ? change.value
-      : (status()?.CurrentFanSpeed?.[name] ?? 0);
-  };
+}
 
+type Controller = ReturnType<typeof createTuning>;
+
+export function TuningError(props: { tuning: Controller }) {
   return (
-    <>
-      <Show when={error()}>
-        <Text tone="danger" role="alert" class="tuning-error">
-          {error()}
-        </Text>
-      </Show>
-      <Group title="Print speed" class="major">
-        <SegmentedControl
-          aria-label="Print speed"
-          fluid
-          // A speed that is not a preset (set elsewhere) selects nothing.
-          value={String(speed() ?? "")}
-          disabled={locked("speed")}
-          onChange={(value) => void send({ kind: "speed", value: Number(value) })}
-        >
-          <For each={SPEED_PRESETS}>
-            {(preset) => (
-              <SegmentedControlItem value={String(preset.pct)}>{preset.name}</SegmentedControlItem>
-            )}
-          </For>
-        </SegmentedControl>
-        <Text tone="muted" size="xs">
-          {props.printer.actions.includes("speed")
-            ? `Current: ${speed() ?? "-"} %`
-            : "Available while a print is running."}
-        </Text>
-      </Group>
-      <Group title="Light" class="minor">
-        <Switch
-          label="Chamber light"
-          checked={light()}
-          disabled={locked("light")}
-          onChange={(value) => void send({ kind: "light", value })}
-        />
-      </Group>
-      <Group title="Fans" class="full">
-        <For each={FANS}>
-          {(name) => {
-            // Set while the thumb is moving, so a status poll does not pull it back.
-            const [drag, setDrag] = createSignal<number | null>(null);
-            let idle: ReturnType<typeof setTimeout> | undefined;
-            let draft: number | null = null;
-            const commit = () => {
-              clearTimeout(idle);
-              const value = draft;
-              draft = null;
-              setDrag(null);
-              if (value !== null) void send({ kind: "fan", fan: name, value });
-            };
-            onCleanup(() => clearTimeout(idle));
-            // For a key press `onChangeEnd` only fires on blur, so send once the keys rest.
-            return (
-              <div
-                onKeyUp={() => {
-                  clearTimeout(idle);
-                  idle = setTimeout(commit, KEY_IDLE_MS);
-                }}
-              >
-                <Slider
-                  label={FAN_NAMES[name]}
-                  showValue
-                  getValueLabel={({ values }) => `${values[0]}%`}
-                  step={10}
-                  value={drag() ?? fan(name)}
-                  disabled={locked("fan")}
-                  onChange={(value) => {
-                    draft = value;
-                    setDrag(value);
-                  }}
-                  onChangeEnd={commit}
-                />
-              </div>
-            );
-          }}
+    <Show when={props.tuning.error()}>
+      <Text tone="danger" role="alert">
+        {props.tuning.error()}
+      </Text>
+    </Show>
+  );
+}
+
+export function SpeedMode(props: { tuning: Controller }) {
+  return (
+    <div class="inline-row">
+      <Text tone="muted" size="xs">
+        Speed mode
+      </Text>
+      <SegmentedControl
+        aria-label="Speed mode"
+        class="segments"
+        size="md"
+        // A speed that is not a preset (set elsewhere) selects nothing.
+        value={String(props.tuning.speed() ?? "")}
+        disabled={props.tuning.locked("speed")}
+        onChange={(value) => void props.tuning.send({ kind: "speed", value: Number(value) })}
+      >
+        <For each={SPEED_PRESETS}>
+          {(preset) => (
+            <SegmentedControlItem value={String(preset.pct)}>
+              {preset.name} {preset.pct}%
+            </SegmentedControlItem>
+          )}
         </For>
-      </Group>
-    </>
+      </SegmentedControl>
+    </div>
+  );
+}
+
+export function LightSwitch(props: { tuning: Controller }) {
+  return (
+    <div class="tile inline switch-row">
+      <Switch
+        label="Chamber light"
+        checked={props.tuning.light()}
+        disabled={props.tuning.locked("light")}
+        onChange={(value) => void props.tuning.send({ kind: "light", value })}
+      />
+    </div>
+  );
+}
+
+export function FansOff(props: { tuning: Controller }) {
+  return (
+    <Button
+      class="outline"
+      ghost
+      disabled={props.tuning.locked("fan") || FANS.every((f) => props.tuning.fan(f) === 0)}
+      onClick={() => void props.tuning.send({ kind: "fansOff" })}
+    >
+      All off
+    </Button>
+  );
+}
+
+export function FanSliders(props: { tuning: Controller }) {
+  return (
+    <For each={FANS}>
+      {(name) => {
+        // Set while the thumb is moving, so a status poll does not pull it back.
+        const [drag, setDrag] = createSignal<number | null>(null);
+        let idle: ReturnType<typeof setTimeout> | undefined;
+        let draft: number | null = null;
+        const commit = () => {
+          clearTimeout(idle);
+          const value = draft;
+          draft = null;
+          setDrag(null);
+          if (value !== null) void props.tuning.send({ kind: "fan", fan: name, value });
+        };
+        onCleanup(() => clearTimeout(idle));
+        return (
+          // For a key press `onChangeEnd` only fires on blur, so send once the keys rest.
+          <div
+            onKeyUp={() => {
+              clearTimeout(idle);
+              idle = setTimeout(commit, KEY_IDLE_MS);
+            }}
+          >
+            <Slider
+              label={FAN_NAMES[name]}
+              showValue
+              getValueLabel={({ values }) => `${values[0]}%`}
+              step={10}
+              value={drag() ?? props.tuning.fan(name)}
+              disabled={props.tuning.locked("fan")}
+              onChange={(value) => {
+                draft = value;
+                setDrag(value);
+              }}
+              onChangeEnd={commit}
+            />
+          </div>
+        );
+      }}
+    </For>
   );
 }

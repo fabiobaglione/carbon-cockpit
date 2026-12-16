@@ -117,6 +117,7 @@ describe("printer api", () => {
       { kind: "fan", fan: "BoxFan", value: 60 },
       { TargetFanSpeed: { ModelFan: 40, AuxiliaryFan: 70, BoxFan: 60 } },
     ],
+    [{ kind: "fansOff" }, { TargetFanSpeed: { ModelFan: 0, AuxiliaryFan: 0, BoxFan: 0 } }],
   ])("tunes %j, then asks for a fresh status", async (change, data) => {
     const requests: Array<[number, unknown]> = [];
     await printerApi(tunable(requests)).tune(change);

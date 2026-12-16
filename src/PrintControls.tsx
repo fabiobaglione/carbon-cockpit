@@ -33,6 +33,7 @@ export function PrintControls(props: {
       <>
         <IconButton
           size="md"
+          variant="secondary"
           aria-label={can("resume") ? "Resume print" : "Pause print"}
           title={can("resume") ? "Resume print" : "Pause print"}
           disabled={busy() || !(can("resume") || can("pause"))}
@@ -56,6 +57,8 @@ export function PrintControls(props: {
           when={can("resume")}
           fallback={
             <Button
+              variant="secondary"
+              size="md"
               leftIcon={<PauseIcon />}
               disabled={busy() || !can("pause")}
               onClick={() => void run("pause")}
@@ -66,6 +69,7 @@ export function PrintControls(props: {
         >
           <Button
             variant="primary"
+            size="md"
             leftIcon={<PlayIcon />}
             disabled={busy()}
             onClick={() => void run("resume")}
@@ -75,7 +79,14 @@ export function PrintControls(props: {
         </Show>
         {/* Not disabled while busy: a pause the printer is slow to answer must not block a stop. */}
         <AlertDialog>
-          <AlertDialog.Trigger as={Button} leftIcon={<StopIcon />} disabled={!can("stop")}>
+          <AlertDialog.Trigger
+            as={Button}
+            ghost
+            size="md"
+            class="outline danger"
+            leftIcon={<StopIcon />}
+            disabled={!can("stop")}
+          >
             Stop…
           </AlertDialog.Trigger>
           <AlertDialog.Portal>

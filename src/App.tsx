@@ -22,9 +22,18 @@ import { unwrap } from "./unwrap.ts";
 import { getCanvas, getMessages, getPrinter, getVideo, saveSettings } from "./api.ts";
 import { type Canvas, type LogEntry, type PrinterSnapshot } from "./types";
 import { PrintControls } from "./PrintControls";
-import { TuningControls } from "./TuningControls";
-import { FAN_NAMES, Group, Raw, Row, SettingsIcon, Tile } from "./ui";
-import { fmt, json, label, MACHINE_STATUS, PRINT_ERROR, PRINT_STATUS, progress } from "./labels";
+import {
+  createTuning,
+  FanSliders,
+  FansOff,
+  LightSwitch,
+  SpeedMode,
+  TuningError,
+} from "./TuningControls";
+import { DebugLog } from "./DebugLog";
+import { SPEED_PRESETS } from "./tuning.ts";
+import { Group, Row, SettingsIcon, Tile } from "./ui";
+import { fmt, label, MACHINE_STATUS, PRINT_ERROR, PRINT_STATUS, progress } from "./labels";
 
 const POLL_MS = 2000;
 
@@ -114,13 +123,21 @@ function Dot(props: { color?: string; large?: boolean }) {
 /** Trays of every CANVAS unit. `detailed` is the Filament view; otherwise the dashboard summary. */
 function CanvasTrays(props: { canvas: Canvas; detailed?: boolean }) {
   const list = createMemo(() => trays(props.canvas));
+  const active = () => list().find((t) => t.inUse);
+  const range = (t: Tray) =>
+    t.max_nozzle_temp ? `${t.min_nozzle_temp ?? "?"}–${t.max_nozzle_temp} °C` : "";
+  const badge = (t: Tray) => (
+    <Badge tone={t.inUse ? "success" : "neutral"}>
+      {t.inUse ? "In use" : t.status ? "Loaded" : "Empty"}
+    </Badge>
+  );
   return (
     <Stack gap="3">
       <div class={props.detailed ? "slots detailed" : "slots"}>
         <For each={list()} fallback={<Text tone="muted">No connected CANVAS unit.</Text>}>
           {(t) => (
             <div class={t.inUse ? "tile slot in-use" : "tile slot"}>
-              <Stack direction="row" gap={props.detailed ? "3" : "2"} align="center">
+              <div class="slot-head">
                 <Dot color={t.filament_color} large={props.detailed} />
                 <Stack gap="0" style={{ "min-width": 0 }}>
                   <Text weight="semibold">
@@ -129,23 +146,38 @@ function CanvasTrays(props: { canvas: Canvas; detailed?: boolean }) {
                   </Text>
                   <Show when={props.detailed}>
                     <Text tone="muted" size="xs">
-                      {[t.brand, t.filament_type].filter(Boolean).join(" · ")}
+                      {[t.brand, t.filament_type, range(t)].filter(Boolean).join(" · ")}
                     </Text>
                   </Show>
                 </Stack>
-              </Stack>
-              <Text tone="muted" size="xs" class="value">
-                {t.max_nozzle_temp ? `${t.min_nozzle_temp ?? "?"}–${t.max_nozzle_temp} °C` : "-"}
-              </Text>
-              <div>
-                <Badge tone={t.inUse ? "success" : "neutral"}>
-                  {t.inUse ? "In use" : t.status ? "Loaded" : "Empty"}
-                </Badge>
+                <Show when={props.detailed}>
+                  <span class="spacer" />
+                  {badge(t)}
+                </Show>
               </div>
+              <Show when={!props.detailed}>
+                <Text tone="muted" size="xs" class="value">
+                  {range(t) || "-"}
+                </Text>
+                <div>{badge(t)}</div>
+              </Show>
             </div>
           )}
         </For>
       </div>
+      <Show when={props.detailed && active()}>
+        {(t) => (
+          <div class="tile inline">
+            <Text tone="muted" size="xs">
+              In the extruder
+            </Text>
+            <Dot color={t().filament_color} />
+            <Text weight="medium">
+              Slot {(t().tray_id ?? 0) + 1} · {trayName(t())}
+            </Text>
+          </div>
+        )}
+      </Show>
     </Stack>
   );
 }
@@ -160,11 +192,22 @@ function AutoRefill(props: { canvas?: Canvas }) {
   );
 }
 
-function Temperature(props: { name: string; current?: number; target?: number }) {
+/** How close to its target a heater counts as there, in °C. */
+const AT_TARGET = 2;
+
+function Temperature(props: { name: string; current?: number; target?: number; note?: string }) {
   const deg = (n?: number) => (n === undefined ? "-" : (Math.round(n * 10) / 10).toFixed(1));
   const ratio = () => {
     const { current, target } = props;
     return current !== undefined && target ? Math.min(100, (current / target) * 100) : 0;
+  };
+  const state = () => {
+    const { current, target } = props;
+    if (current === undefined || !target) return { tone: "off", text: "Heater off" };
+    const gap = target - current;
+    if (gap > AT_TARGET) return { tone: "heating", text: `Heating · ${Math.round(gap)} °C to go` };
+    if (gap < -AT_TARGET) return { tone: "heating", text: "Cooling down" };
+    return { tone: "ready", text: "At target" };
   };
   return (
     <div class="tile temp">
@@ -174,13 +217,28 @@ function Temperature(props: { name: string; current?: number; target?: number })
       <Text class="value reading" weight="semibold">
         {deg(props.current)} °C
       </Text>
-      <Progress
-        size="sm"
+      <div
+        class={`meter ${state().tone}`}
+        role="progressbar"
         aria-label={`${props.name} temperature against its target`}
-        value={ratio()}
-      />
-      <Text tone="muted" size="xs" class="value">
-        Target {deg(props.target)} °C
+        aria-valuemin={0}
+        aria-valuemax={100}
+        aria-valuenow={Math.round(ratio())}
+      >
+        <div style={{ width: `${ratio()}%` }} />
+      </div>
+      <div class="split">
+        <Text tone="muted" size="xs">
+          {props.note ? "Read only" : "Target"}
+        </Text>
+        <Show when={!props.note}>
+          <Text class="value" weight="semibold">
+            {deg(props.target)} °C
+          </Text>
+        </Show>
+      </div>
+      <Text tone="muted" size="xs">
+        {props.note ?? state().text}
       </Text>
     </div>
   );
@@ -299,6 +357,7 @@ export default function App() {
   const [messages, setMessages] = createSignal<LogEntry[]>([]);
   const [showMessages, setShowMessages] = createSignal(false);
   const link = createMemo(() => (printer()?.connected ? printer()!.ip : null));
+  let camera: HTMLImageElement | undefined;
   const canvas = createProbe(link, () => unwrap(getCanvas()));
   const video = createProbe(link, () => unwrap(getVideo()));
 
@@ -319,6 +378,8 @@ export default function App() {
     }
   };
 
+  const tuning = createTuning(printer, refresh);
+
   onSettled(() => {
     void refresh();
     const id = setInterval(refresh, POLL_MS);
@@ -333,6 +394,15 @@ export default function App() {
       : (Math.round(n * 10 ** digits) / 10 ** digits || 0).toFixed(digits);
   };
   const info = () => printer()?.status?.PrintInfo;
+  /** When the print should end, as a clock time. Only while it is actually running. */
+  const eta = () => {
+    const at = printer()?.statusAt;
+    const { TotalTicks: total, CurrentTicks: current } = info() ?? {};
+    if (!at || !total || current === undefined || total <= current) return "";
+    if (!printer()?.actions.includes("pause")) return "";
+    const end = new Date(at + (total - current) * 1000);
+    return `ETA ${end.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+  };
   const left = () => {
     const { TotalTicks: total, CurrentTicks: current } = info() ?? {};
     return total && current !== undefined && total > current ? `${fmt(total - current)} left` : "";
@@ -372,6 +442,7 @@ export default function App() {
                     </Text>
                   </span>
                   <Show when={p().status}>
+                    <span class="status-divider" aria-hidden="true" />
                     <div class="status-print">
                       <div class="status-line">
                         <Text size="xs" weight="semibold">
@@ -381,7 +452,7 @@ export default function App() {
                           {Math.round(progress(info()))}%
                         </Text>
                         <Text tone="muted" size="xs" class="value">
-                          {left()}
+                          {[left(), eta()].filter(Boolean).join(" · ")}
                         </Text>
                       </div>
                       <Progress size="sm" aria-label="Print progress" value={progress(info())} />
@@ -401,6 +472,7 @@ export default function App() {
               <PrintControls compact actions={p().actions} onDone={refresh} />
               <IconButton
                 size="md"
+                variant="secondary"
                 aria-label="Settings"
                 title="Settings"
                 onClick={() => setShowSettings(true)}
@@ -427,6 +499,7 @@ export default function App() {
         <Show when={error()}>
           <Text tone="danger">{error()}</Text>
         </Show>
+        <TuningError tuning={tuning} />
 
         <Show when={printer()} fallback={<LoadingIslands />}>
           {(p) => (
@@ -465,6 +538,11 @@ export default function App() {
                         {label(PRINT_STATUS, info()?.Status)}
                       </Badge>
                     }
+                    action={
+                      <Text tone="muted" size="xs" class="value">
+                        {eta()}
+                      </Text>
+                    }
                   >
                     <Stack gap="0.5">
                       <Text size="lg" weight="semibold" class="filename">
@@ -498,6 +576,7 @@ export default function App() {
                       <Tile
                         name="Speed"
                         value={`${info()?.PrintSpeedPct ?? p().status?.PrintSpeed ?? "-"} %`}
+                        hint={SPEED_PRESETS.find((s) => s.pct === info()?.PrintSpeedPct)?.name}
                       />
                     </div>
                     <Show when={info()?.ErrorNumber}>
@@ -510,6 +589,7 @@ export default function App() {
                       filename={info()?.Filename}
                       onDone={refresh}
                     />
+                    <SpeedMode tuning={tuning} />
                   </Group>
                 </Show>
 
@@ -524,7 +604,23 @@ export default function App() {
                     <Probed state={video()}>
                       {(v) =>
                         v.VideoUrl ? (
-                          <img class="camera" src={v.VideoUrl} alt="Live camera feed" />
+                          <>
+                            <img
+                              ref={(el) => (camera = el)}
+                              class="camera"
+                              src={v.VideoUrl}
+                              alt="Live camera feed"
+                            />
+                            <div>
+                              <Button
+                                variant="secondary"
+                                size="md"
+                                onClick={() => void camera?.requestFullscreen()}
+                              >
+                                Fullscreen
+                              </Button>
+                            </div>
+                          </>
                         ) : (
                           <Text tone="muted">No camera feed.</Text>
                         )
@@ -551,31 +647,17 @@ export default function App() {
                           <Temperature
                             name="Chamber"
                             current={s().TempOfBox}
-                            target={s().TempTargetBox}
+                            note="No chamber heater"
                           />
                         </div>
                       </Group>
 
-                      <Group title="Fans" class="minor">
-                        <For each={Object.entries(s().CurrentFanSpeed ?? {})}>
-                          {([key, pct]) => (
-                            <Progress showValue value={pct} label={FAN_NAMES[key] ?? key} />
-                          )}
-                        </For>
+                      <Group title="Fans" class="minor" action={<FansOff tuning={tuning} />}>
+                        <FanSliders tuning={tuning} />
                       </Group>
 
                       <Group title="Lights" class="minor">
-                        <div class="tile inline">
-                          <Text weight="medium">Chamber light</Text>
-                          <span class="spacer" />
-                          <Badge tone={s().LightStatus?.SecondLight ? "success" : "neutral"}>
-                            {s().LightStatus?.SecondLight === undefined
-                              ? "Unknown"
-                              : s().LightStatus?.SecondLight
-                                ? "On"
-                                : "Off"}
-                          </Badge>
-                        </div>
+                        <LightSwitch tuning={tuning} />
                         <div class="tile inline">
                           <Text weight="medium">RGB light</Text>
                           <Show when={s().LightStatus?.RgbLight?.length}>
@@ -607,7 +689,7 @@ export default function App() {
                     action={
                       <Stack direction="row" gap="3" align="center">
                         <AutoRefill canvas={canvas().data} />
-                        <Button as="a" href="#filament" size="sm" class="link-button">
+                        <Button as="a" href="#filament" ghost size="md" class="link-button outline">
                           Manage filament
                         </Button>
                       </Stack>
@@ -629,7 +711,6 @@ export default function App() {
                 >
                   {(s) => (
                     <>
-                      <TuningControls printer={p()} onDone={refresh} />
                       <Group title="Position" class="major">
                         <div class="tiles">
                           <For each={["X", "Y", "Z"]}>
@@ -678,40 +759,14 @@ export default function App() {
         </Show>
 
         <div class="grid" hidden={view() !== "debug"}>
-          <Group
-            title="Message log"
-            class="full"
-            action={
-              <Button
-                onClick={() => {
-                  setShowMessages(!showMessages());
-                  void refresh();
-                }}
-              >
-                {showMessages() ? "Hide" : "Show"}
-              </Button>
-            }
-          >
-            <Show when={showMessages()}>
-              <Show when={messages().length === 0}>
-                <Stack direction="row" gap="2" align="center">
-                  <Spinner label="Loading messages" />
-                  <Text tone="muted">Loading messages…</Text>
-                </Stack>
-              </Show>
-              <For each={[...messages()].reverse().slice(0, 50)}>
-                {(m) => (
-                  <Raw>
-                    {new Date(m.at).toLocaleTimeString()} {m.dir === "in" ? "<-" : "->"}{" "}
-                    {typeof m.message === "string" ? m.message : json(m.message)}
-                  </Raw>
-                )}
-              </For>
-              <Text tone="muted" size="xs">
-                Showing the last 50 messages. Newest first.
-              </Text>
-            </Show>
-          </Group>
+          <DebugLog
+            messages={messages()}
+            shown={showMessages()}
+            onToggle={() => {
+              setShowMessages(!showMessages());
+              void refresh();
+            }}
+          />
         </div>
       </main>
     </div>

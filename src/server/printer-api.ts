@@ -18,6 +18,8 @@ function tuning(input: unknown, status: Status | null): [Action, Record<string, 
       throw new Error(`invalid print speed: ${String(value)}`);
     return ["speed", { PrintSpeedPct: value }];
   }
+  if (kind === "fansOff")
+    return ["fan", { TargetFanSpeed: Object.fromEntries(FANS.map((f) => [f, 0])) }];
   if (kind === "fan") {
     if (!FANS.some((f) => f === fan)) throw new Error(`unknown fan: ${String(fan)}`);
     if (typeof value !== "number" || !Number.isInteger(value) || value < 0 || value > 100)
