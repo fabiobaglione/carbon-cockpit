@@ -29,6 +29,15 @@ describe("action gates", () => {
     ["stop", [5], 0, null],
     ["stop", [1], 7, "the print is already stopping"],
     ["stop", [0], 9, "no print is running"],
+    ["light", [0], 0, null],
+    ["light", [1], 13, null],
+    ["fan", [0], 0, null],
+    ["fan", [1], 13, null],
+    ["speed", [1], 13, null],
+    ["speed", [0], 6, null],
+    ["speed", [0], 0, "no print is running"],
+    ["speed", [1], 7, "the print is stopping"],
+    ["speed", [1], 9, "no print is running"],
   ])("%s with machine %j and print status %i", (action, machine, print, expected) => {
     expect(refusal(action, snapshot(machine, print))).toBe(expected);
   });
@@ -41,11 +50,13 @@ describe("action gates", () => {
     const s = { ...snapshot([1], 13), ...patch };
     expect(refusal("pause", s)).toBe("the printer state is unknown");
     expect(refusal("resume", s)).toBe("the printer state is unknown");
+    for (const action of ["light", "fan", "speed"] as const)
+      expect(refusal(action, s)).toBe("the printer state is unknown");
     expect(refusal("stop", s)).toBeNull();
   });
 
   it("allows nothing while disconnected", () => {
-    for (const action of ["pause", "resume", "stop"] as const)
+    for (const action of ["pause", "resume", "stop", "light", "fan", "speed"] as const)
       expect(refusal(action, new NoPrinter().snapshot())).toBe("printer not connected");
   });
 });

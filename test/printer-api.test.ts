@@ -78,15 +78,75 @@ describe("printer api", () => {
   });
 
   it("reports the actions the printer's state allows", () => {
-    expect(printerApi(printing(13, [])).snapshot().actions).toEqual(["pause", "stop"]);
-    expect(printerApi(printing(6, [])).snapshot().actions).toEqual(["resume", "stop"]);
+    expect(printerApi(printing(13, [])).snapshot().actions).toEqual([
+      "pause",
+      "stop",
+      "light",
+      "fan",
+      "speed",
+    ]);
+    expect(printerApi(printing(6, [])).snapshot().actions).toEqual([
+      "resume",
+      "stop",
+      "light",
+      "fan",
+      "speed",
+    ]);
     expect(printerApi(new NoPrinter()).snapshot().actions).toEqual([]);
   });
 
-  it("exposes print control as the only operation that changes the printer", () => {
+  const tunable = (requests: Array<[number, unknown]>, status: object = {}): Printer => ({
+    ...stub(requests),
+    snapshot: () => ({
+      ...stub(requests).snapshot(),
+      statusAt: Date.now(),
+      status: {
+        CurrentStatus: [1],
+        PrintInfo: { Status: 13 },
+        CurrentFanSpeed: { ModelFan: 40, AuxiliaryFan: 70, BoxFan: 0 },
+        LightStatus: { SecondLight: 0, RgbLight: [0, 0, 0] },
+        ...status,
+      },
+    }),
+  });
+
+  it.each([
+    [{ kind: "light", value: true }, { LightStatus: { SecondLight: 1, RgbLight: [0, 0, 0] } }],
+    [{ kind: "speed", value: 130 }, { PrintSpeedPct: 130 }],
+    [
+      { kind: "fan", fan: "BoxFan", value: 60 },
+      { TargetFanSpeed: { ModelFan: 40, AuxiliaryFan: 70, BoxFan: 60 } },
+    ],
+  ])("tunes %j, then asks for a fresh status", async (change, data) => {
+    const requests: Array<[number, unknown]> = [];
+    await printerApi(tunable(requests)).tune(change);
+    expect(requests).toEqual([
+      [403, data],
+      [0, undefined],
+    ]);
+  });
+
+  it.each<[unknown, object, string]>([
+    [null, {}, "unknown tuning"],
+    [{ kind: "nozzle", value: 300 }, {}, "unknown tuning"],
+    [{ kind: "light", value: "on" }, {}, "invalid light value"],
+    [{ kind: "speed", value: 999 }, {}, "invalid print speed"],
+    [{ kind: "fan", fan: "LaserFan", value: 50 }, {}, "unknown fan"],
+    [{ kind: "fan", fan: "ModelFan", value: 101 }, {}, "invalid fan speed"],
+    [{ kind: "fan", fan: "ModelFan", value: -1 }, {}, "invalid fan speed"],
+    [{ kind: "fan", fan: "ModelFan", value: 50 }, { CurrentFanSpeed: {} }, "not reported"],
+    [{ kind: "speed", value: 100 }, { CurrentStatus: [0], PrintInfo: {} }, "no print is running"],
+  ])("sends nothing for %j with %j", async (change, status, error) => {
+    const requests: Array<[number, unknown]> = [];
+    await expect(printerApi(tunable(requests, status)).tune(change)).rejects.toThrow(error);
+    expect(requests).toEqual([]);
+  });
+
+  it("exposes print control and tuning as the only operations that change the printer", () => {
     expect(Object.keys(printerApi(stub([])))).toEqual([
       "snapshot",
       "controlPrint",
+      "tune",
       "messages",
       "video",
       "canvas",

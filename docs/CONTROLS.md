@@ -163,7 +163,7 @@ Quirk: in the responses to Orca's requests, the echoed `RequestID` has a stray `
 
 ## Plan
 
-Agreed order of work as proposed on 2026-12-16; 0 and 1 are done (1 not yet tried on the real printer). First milestone: 0–2.
+Agreed order of work as proposed on 2026-12-16; 0, 1 and 3 are done (1 and 3 not yet tried on the real printer). First milestone: 0–2.
 
 0. **Foundation**: a command layer that treats `Ack != 0` as an error (today `request()` resolves on any Ack), gates actions by printer state, and checks the request origin. The server has no auth, so once it can write, a web page open in the browser could try to drive the printer.
 1. **Print control**: pause, resume, stop with a confirmation.

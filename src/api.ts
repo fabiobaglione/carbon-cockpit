@@ -7,6 +7,7 @@ import { api, setPrinterIp as applyPrinterIp } from "./server/instance.ts";
 import { loadAllowedHosts, parseHosts, saveAllowedHosts } from "./server/config.ts";
 import { originRefusal } from "./server/origin.ts";
 import type { Action } from "./server/commands.ts";
+import type { Tuning } from "./tuning.ts";
 import type { Canvas, Failure, LogEntry, PrinterSnapshot, Video } from "./types.ts";
 
 const failure = (e: unknown): Failure => ({ error: e instanceof Error ? e.message : String(e) });
@@ -39,6 +40,13 @@ export async function saveSettings(ip: string, allowedHosts: string): Promise<nu
 export async function controlPrint(action: Action): Promise<null | Failure> {
   return command(async () => {
     await api().controlPrint(action);
+    return null;
+  });
+}
+
+export async function tunePrinter(change: Tuning): Promise<null | Failure> {
+  return command(async () => {
+    await api().tune(change);
     return null;
   });
 }
