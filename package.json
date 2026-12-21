@@ -1,6 +1,6 @@
 {
   "name": "carbon-cockpit",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "private": true,
   "description": "Web UI for an Elegoo Centauri Carbon 3D printer: one SolidJS 2 app with server functions",
   "type": "module",
