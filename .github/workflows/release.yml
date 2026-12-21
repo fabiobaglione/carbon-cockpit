@@ -73,16 +73,46 @@ jobs:
           path: release/assets/
           if-no-files-found: error
 
+  # Electrobun does not cross-compile: build the macOS and Windows installers on their own OS.
+  desktop:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-latest, macos-15-intel, windows-latest]
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: pnpm
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.4
+      - run: pnpm install --frozen-lockfile
+      - run: sh desktop/build-installer.sh
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-${{ matrix.os }}
+          path: release/assets/
+          if-no-files-found: error
+
   publish:
     if: github.event_name == 'push'
-    needs: build
+    needs: [build, desktop]
     runs-on: ubuntu-latest
     permissions:
       contents: write
     steps:
       - uses: actions/download-artifact@v4
         with:
-          name: release
+          pattern: release*
+          merge-multiple: true
           path: assets
 
       - name: Publish
