@@ -125,7 +125,6 @@ function Dot(props: { color?: string; large?: boolean }) {
 /** Trays of every CANVAS unit. `detailed` is the Filament view; otherwise the dashboard summary. */
 function CanvasTrays(props: { canvas: Canvas; detailed?: boolean }) {
   const list = createMemo(() => trays(props.canvas));
-  const active = () => list().find((t) => t.inUse);
   const range = (t: Tray) =>
     t.max_nozzle_temp ? `${t.min_nozzle_temp ?? "?"}–${t.max_nozzle_temp} °C` : "";
   const badge = (t: Tray) => (
@@ -167,19 +166,6 @@ function CanvasTrays(props: { canvas: Canvas; detailed?: boolean }) {
           )}
         </For>
       </div>
-      <Show when={props.detailed && active()}>
-        {(t) => (
-          <div class="tile inline">
-            <Text tone="muted" size="xs">
-              In the extruder
-            </Text>
-            <Dot color={t().filament_color} />
-            <Text weight="medium">
-              Slot {(t().tray_id ?? 0) + 1} · {trayName(t())}
-            </Text>
-          </div>
-        )}
-      </Show>
     </Stack>
   );
 }
@@ -609,16 +595,6 @@ export default function App() {
                         <Group title="Machine" class="minor">
                           <Stack gap="0">
                             <Row name="Z offset" value={`${mm(s().ZOffset, 3)} mm`} />
-                            <Row
-                              name="CANVAS connected"
-                              value={
-                                s().AmsConnectStatus === undefined
-                                  ? "-"
-                                  : s().AmsConnectStatus
-                                    ? "Yes"
-                                    : "No"
-                              }
-                            />
                           </Stack>
                         </Group>
                       </>
@@ -630,6 +606,19 @@ export default function App() {
                   <Group
                     title="CANVAS slots"
                     class="full"
+                    badge={
+                      <Show when={p().status?.AmsConnectStatus !== undefined}>
+                        <span class="connection">
+                          <span
+                            class={p().status?.AmsConnectStatus ? "led on" : "led"}
+                            aria-hidden="true"
+                          />
+                          <Text size="xs" tone="muted">
+                            {p().status?.AmsConnectStatus ? "Connected" : "Not connected"}
+                          </Text>
+                        </span>
+                      </Show>
+                    }
                     action={<AutoRefill canvas={canvas().data} />}
                   >
                     <Show when={link()} fallback={<Text tone="muted">Printer not connected.</Text>}>
