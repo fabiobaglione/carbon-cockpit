@@ -21,7 +21,7 @@ export function Group(props: {
   return (
     <Island
       as="section"
-      variant="default"
+      variant="main"
       class={["group", props.class].filter(Boolean).join(" ")}
       aria-label={props.title}
     >
