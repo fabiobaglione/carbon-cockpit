@@ -36,7 +36,11 @@ pnpm build
 pnpm start   # serves the UI and the server functions on PORT (default 3000)
 ```
 
-## Desktop app (Linux)
+## Desktop app (Linux, macOS, Windows)
+
+Download the installer for your system from the [releases](https://github.com/fabiobaglione/carbon-cockpit/releases): the `.dmg` for macOS (Apple silicon or Intel), the `-Setup.zip` for Windows, the AppImage for Linux. The macOS and Windows builds are not signed, so Gatekeeper and SmartScreen warn on the first launch. To build one yourself, run `sh desktop/build-installer.sh` on that OS (needs Bun); the result lands in `release/assets`.
+
+### Linux
 
 ```sh
 pnpm appimage   # builds release/CarbonCockpit-x86_64.AppImage
