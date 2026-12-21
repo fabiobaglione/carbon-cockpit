@@ -29,10 +29,36 @@ body {
   padding: var(--cui-space-4) var(--cui-space-6) var(--cui-space-8);
 }
 
+.layout {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--cui-space-4);
+  align-items: flex-start;
+}
+
 .views {
   display: flex;
+  flex: 1 1 36rem;
   flex-direction: column;
   gap: var(--cui-space-4);
+  min-width: 0;
+}
+
+/* The camera stays in view beside every section; below the sections on a narrow screen. */
+.side {
+  position: sticky;
+  top: var(--cui-space-4);
+  display: flex;
+  flex: 0 0 360px;
+  flex-direction: column;
+  gap: var(--cui-space-4);
+  max-width: 100%;
+}
+@media (max-width: 960px) {
+  .side {
+    position: static;
+    flex-basis: 100%;
+  }
 }
 
 [hidden] {
@@ -129,10 +155,6 @@ body {
 }
 .status-line > :last-child {
   margin-left: auto;
-}
-
-.updated {
-  font-size: var(--cui-font-size-badge);
 }
 
 .grid {
@@ -271,6 +293,22 @@ body {
 .camera {
   width: 100%;
   border-radius: var(--cui-radius-md);
+}
+
+/* Time left, ETA and last update in one row under the feed. */
+.readout {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--cui-space-3);
+  margin: 0;
+}
+.readout > div {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.readout dd {
+  margin: 0;
 }
 
 .outline {

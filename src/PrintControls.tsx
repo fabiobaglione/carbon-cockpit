@@ -1,4 +1,4 @@
-import { AlertDialog, Button, IconButton, Stack, Text } from "@codeui/solid";
+import { AlertDialog, Button, Stack, Text } from "@codeui/solid";
 import { createSignal, Show } from "solid-js";
 import { controlPrint } from "./api.ts";
 import type { Action } from "./server/commands.ts";
@@ -9,8 +9,6 @@ import { PauseIcon, PlayIcon, StopIcon } from "./ui";
 export function PrintControls(props: {
   actions: Action[];
   filename?: string;
-  /** Only pause or resume, as an icon button for the header. */
-  compact?: boolean;
   onDone: () => Promise<void>;
 }) {
   const [busy, setBusy] = createSignal(false);
@@ -28,28 +26,6 @@ export function PrintControls(props: {
       setBusy(false);
     }
   };
-  if (props.compact)
-    return (
-      <>
-        <IconButton
-          size="md"
-          variant="secondary"
-          aria-label={can("resume") ? "Resume print" : "Pause print"}
-          title={can("resume") ? "Resume print" : "Pause print"}
-          disabled={busy() || !(can("resume") || can("pause"))}
-          onClick={() => void run(can("resume") ? "resume" : "pause")}
-        >
-          <Show when={can("resume")} fallback={<PauseIcon />}>
-            <PlayIcon />
-          </Show>
-        </IconButton>
-        <Show when={error()}>
-          <Text tone="danger" role="alert">
-            {error()}
-          </Text>
-        </Show>
-      </>
-    );
   return (
     <>
       <Stack direction="row" gap="2">
