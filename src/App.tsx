@@ -16,7 +16,6 @@ import {
 } from "@codeui/solid";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, For, onSettled, Show } from "solid-js";
-import "@codeui/solid/obsidian.css";
 import "./index.css";
 import { unwrap } from "./unwrap.ts";
 import { getCanvas, getMessages, getPrinter, getVideo, saveSettings } from "./api.ts";

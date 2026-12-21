@@ -3,7 +3,7 @@ import type { JSX } from "@solidjs/web";
 
 export default function Document(props: { children: JSX.Element }) {
   return (
-    <html lang="en" data-cui-theme="dark" data-cui-palette="obsidian">
+    <html lang="en" data-cui-theme="dark">
       <head>
         <meta charset="UTF-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1.0" />
