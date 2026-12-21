@@ -1,7 +1,7 @@
-import { AlertDialog, Button, NumberField, Stack, Text } from "@codeui/solid";
+import { AlertDialog, Button, Stack, Text, TextField } from "@codeui/solid";
 import { createSignal, Show } from "solid-js";
 import { setTemperatures } from "./api.ts";
-import { HEATERS, PREHEAT, type Heater, type Targets } from "./heat.ts";
+import { HEATERS, type Heater, type Targets } from "./heat.ts";
 import type { PrinterSnapshot, Status } from "./types.ts";
 import { unwrap } from "./unwrap.ts";
 import { Group } from "./ui";
@@ -25,9 +25,11 @@ function Temperature(props: {
   disabled?: boolean;
   onSet?: (value: number) => void;
 }) {
-  // Null until the user edits, so the field follows the printer's target.
-  const [draft, setDraft] = createSignal<number | null>(null);
-  const value = () => draft() ?? Math.round(props.target ?? 0);
+  // Null until the user types, so the field follows the printer's target.
+  const [draft, setDraft] = createSignal<string | null>(null);
+  const current = () => String(Math.round(props.target ?? 0));
+  const parsed = () => (/^\d{1,3}$/.test(draft() ?? "") ? Number(draft()) : null);
+  const edited = () => parsed() !== null && draft() !== current();
   const deg = (n?: number) => (n === undefined ? "-" : (Math.round(n * 10) / 10).toFixed(1));
   const ratio = () => {
     const { current, target } = props;
@@ -72,27 +74,24 @@ function Temperature(props: {
             class="target"
             onSubmit={(event) => {
               event.preventDefault();
-              if (props.disabled || draft() === null) return;
-              props.onSet?.(Math.min(HEATERS[heater()].max, Math.max(0, value())));
+              const n = parsed();
+              if (props.disabled || n === null || !edited()) return;
+              props.onSet?.(Math.min(HEATERS[heater()].max, n));
               setDraft(null);
             }}
           >
-            <NumberField
-              size="md"
+            <TextField
               aria-label={`${props.name} target`}
-              postfix=" °C"
               inputmode="numeric"
-              min={0}
-              max={HEATERS[heater()].max}
-              value={value()}
+              autocomplete="off"
+              maxlength={3}
+              value={draft() ?? current()}
               disabled={props.disabled}
-              onChange={(next) => {
-                // The field also reports the value it is given; only a different one is an edit.
-                const n = next ?? 0;
-                if (n !== value()) setDraft(n);
-              }}
+              validationState={draft() !== null && parsed() === null ? "invalid" : undefined}
+              onChange={(next) => setDraft(next.replace(/\D/g, ""))}
             />
-            <Show when={draft() !== null && draft() !== Math.round(props.target ?? 0)}>
+            <Text tone="muted">°C</Text>
+            <Show when={edited()}>
               <Button type="submit" variant="primary" size="md" disabled={props.disabled}>
                 Set
               </Button>
@@ -133,19 +132,6 @@ export function Temperatures(props: {
   return (
     <Group title="Temperatures" class="major">
       <div class="inline-row">
-        <Text tone="muted" size="xs">
-          Preheat
-        </Text>
-        {PREHEAT.map((p) => (
-          <Button
-            variant="secondary"
-            size="md"
-            disabled={locked()}
-            onClick={() => setAsk({ nozzle: p.nozzle, bed: p.bed })}
-          >
-            {p.name} {p.nozzle} / {p.bed}
-          </Button>
-        ))}
         <Button
           class="outline"
           ghost

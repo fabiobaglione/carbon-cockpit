@@ -168,6 +168,10 @@ body {
   flex: 1 1 360px;
   min-width: 0;
 }
+/* In the sidebar column the cards keep the height of their content. */
+.side > .group {
+  flex: 0 0 auto;
+}
 .group.major {
   flex: 2 1 600px;
 }
@@ -379,8 +383,14 @@ body {
   gap: var(--cui-space-2);
 }
 .target > :first-child {
-  flex: 1 1 auto;
+  flex: 0 1 6rem;
   min-width: 0;
+}
+/* The tile has the same surface as a filled input, so the field needs its own edge. */
+.target .cui-textfield-input {
+  background: var(--cui-surface-panel);
+  border-color: var(--cui-border-menu);
+  font-variant-numeric: tabular-nums;
 }
 
 .tiles.temps {
