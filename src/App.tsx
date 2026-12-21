@@ -43,7 +43,7 @@ const POLL_MS = 2000;
 function LoadingIslands() {
   return (
     <div class="grid" aria-busy="true">
-      <For each={["Print", "Camera", "Temperatures", "Fans", "Lights", "CANVAS"]}>
+      <For each={["Print", "Temperatures", "Fans", "Lights", "CANVAS"]}>
         {(title) => (
           <Group title={title}>
             <Skeleton height="1.25rem" width="60%" />
@@ -401,25 +401,12 @@ export default function App() {
                         <Text size="xs" class="value">
                           {Math.round(progress(info()))}%
                         </Text>
-                        <Text tone="muted" size="xs" class="value">
-                          {[left(), eta()].filter(Boolean).join(" · ")}
-                        </Text>
                       </div>
                       <Progress size="sm" aria-label="Print progress" value={progress(info())} />
                     </div>
                   </Show>
-                  <Show when={p().statusAt}>
-                    {(at) => (
-                      <Text tone="muted" size="xs" class="value updated">
-                        Updated
-                        <br />
-                        {new Date(at()).toLocaleTimeString()}
-                      </Text>
-                    )}
-                  </Show>
                 </div>
               </Island>
-              <PrintControls compact actions={p().actions} onDone={refresh} />
               <IconButton
                 size="md"
                 variant="secondary"
@@ -445,255 +432,292 @@ export default function App() {
         }}
       />
 
-      <main class="views" aria-label="Printer">
-        <Show when={error()}>
-          <Text tone="danger">{error()}</Text>
-        </Show>
-        <TuningError tuning={tuning} />
+      <div class="layout">
+        <main class="views" aria-label="Printer">
+          <Show when={error()}>
+            <Text tone="danger">{error()}</Text>
+          </Show>
+          <TuningError tuning={tuning} />
 
-        <Show when={printer()} fallback={<LoadingIslands />}>
-          {(p) => (
-            <>
-              <div class="grid" hidden={view() !== "dashboard"}>
-                <Show when={!p().configured}>
-                  <Group title="Configuration" class="full">
-                    <Stack gap="3" align="start">
-                      <Text tone="muted">Set the IP address of your printer to connect.</Text>
-                      <Button variant="primary" onClick={() => setShowSettings(true)}>
-                        Set printer IP
-                      </Button>
-                    </Stack>
-                  </Group>
-                </Show>
-
-                <Show
-                  when={p().status}
-                  fallback={
-                    p().configured ? (
-                      <Group title="Print" class="major">
-                        <Stack direction="row" gap="2" align="center">
-                          <Spinner label="Waiting for printer status" />
-                          <Text tone="muted">Waiting for printer status…</Text>
-                        </Stack>
-                        <PrintControls actions={p().actions} onDone={refresh} />
-                      </Group>
-                    ) : undefined
-                  }
-                >
-                  <Group
-                    title="Print"
-                    class="major"
-                    badge={
-                      <Badge tone={p().actions.includes("pause") ? "success" : "neutral"}>
-                        {label(PRINT_STATUS, info()?.Status)}
-                      </Badge>
-                    }
-                    action={
-                      <Text tone="muted" size="xs" class="value">
-                        {eta()}
-                      </Text>
-                    }
-                  >
-                    <Stack gap="0.5">
-                      <Text size="lg" weight="semibold" class="filename">
-                        {info()?.Filename || "No job"}
-                      </Text>
-                      <Text tone="muted" size="xs">
-                        {(p().status?.CurrentStatus ?? [])
-                          .map((n) => label(MACHINE_STATUS, n))
-                          .join(", ")}
-                      </Text>
-                    </Stack>
-                    <Stack gap="1.5">
-                      <div class="split">
-                        <Text class="value">{Math.round(progress(info()))}%</Text>
-                        <Text tone="muted" size="xs" class="value">
-                          {left()}
-                        </Text>
-                      </div>
-                      <Progress aria-label="Print progress" value={progress(info())} />
-                    </Stack>
-                    <div class="tiles">
-                      <Tile
-                        name="Layer"
-                        value={`${info()?.CurrentLayer ?? 0} / ${info()?.TotalLayer ?? 0}`}
-                      />
-                      <Tile
-                        name="Elapsed"
-                        value={fmt(info()?.CurrentTicks)}
-                        hint={`of ${fmt(info()?.TotalTicks)}`}
-                      />
-                      <Tile
-                        name="Speed"
-                        value={`${info()?.PrintSpeedPct ?? p().status?.PrintSpeed ?? "-"} %`}
-                        hint={SPEED_PRESETS.find((s) => s.pct === info()?.PrintSpeedPct)?.name}
-                      />
-                    </div>
-                    <Show when={info()?.ErrorNumber}>
-                      <div>
-                        <Badge tone="danger">{label(PRINT_ERROR, info()?.ErrorNumber)}</Badge>
-                      </div>
-                    </Show>
-                    <PrintControls
-                      actions={p().actions}
-                      filename={info()?.Filename}
-                      onDone={refresh}
-                    />
-                    <SpeedMode tuning={tuning} />
-                  </Group>
-                </Show>
-
-                <Group
-                  title="Camera"
-                  class="minor"
-                  badge={
-                    <Show when={video().data?.VideoUrl}>{<Badge tone="danger">Live</Badge>}</Show>
-                  }
-                >
-                  <Show when={link()} fallback={<Text tone="muted">Printer not connected.</Text>}>
-                    <Probed state={video()}>
-                      {(v) =>
-                        v.VideoUrl ? (
-                          <>
-                            <img
-                              ref={(el) => (camera = el)}
-                              class="camera"
-                              src={v.VideoUrl}
-                              alt="Live camera feed"
-                            />
-                            <div>
-                              <Button
-                                variant="secondary"
-                                size="md"
-                                onClick={() => void camera?.requestFullscreen()}
-                              >
-                                Fullscreen
-                              </Button>
-                            </div>
-                          </>
-                        ) : (
-                          <Text tone="muted">No camera feed.</Text>
-                        )
-                      }
-                    </Probed>
-                  </Show>
-                </Group>
-
-                <Show when={p().status}>
-                  {(s) => (
-                    <>
-                      <Temperatures printer={p()} status={s()} onDone={refresh} />
-
-                      <Group title="Fans" class="minor" action={<FansOff tuning={tuning} />}>
-                        <FanSliders tuning={tuning} />
-                      </Group>
-
-                      <Group title="Lights" class="minor">
-                        <LightSwitch tuning={tuning} />
-                        <div class="tile inline">
-                          <Text weight="medium">RGB light</Text>
-                          <Show when={s().LightStatus?.RgbLight?.length}>
-                            <Dot color={`rgb(${s().LightStatus!.RgbLight!.join(", ")})`} />
-                            <Text tone="muted" size="xs" class="value">
-                              {s().LightStatus!.RgbLight!.join(", ")}
-                            </Text>
-                          </Show>
-                          <span class="spacer" />
-                          <Badge
-                            tone={
-                              (s().LightStatus?.RgbLight ?? []).some((n) => n > 0)
-                                ? "success"
-                                : "neutral"
-                            }
-                          >
-                            {(s().LightStatus?.RgbLight ?? []).some((n) => n > 0) ? "On" : "Off"}
-                          </Badge>
-                        </div>
-                      </Group>
-                    </>
-                  )}
-                </Show>
-
-                <Show when={link()}>
-                  <Group
-                    title="CANVAS"
-                    class="major"
-                    action={
-                      <Stack direction="row" gap="3" align="center">
-                        <AutoRefill canvas={canvas().data} />
-                        <Button as="a" href="#filament" ghost size="md" class="link-button outline">
-                          Manage filament
+          <Show when={printer()} fallback={<LoadingIslands />}>
+            {(p) => (
+              <>
+                <div class="grid" hidden={view() !== "dashboard"}>
+                  <Show when={!p().configured}>
+                    <Group title="Configuration" class="full">
+                      <Stack gap="3" align="start">
+                        <Text tone="muted">Set the IP address of your printer to connect.</Text>
+                        <Button variant="primary" onClick={() => setShowSettings(true)}>
+                          Set printer IP
                         </Button>
                       </Stack>
+                    </Group>
+                  </Show>
+
+                  <Show
+                    when={p().status}
+                    fallback={
+                      p().configured ? (
+                        <Group title="Print" class="major">
+                          <Stack direction="row" gap="2" align="center">
+                            <Spinner label="Waiting for printer status" />
+                            <Text tone="muted">Waiting for printer status…</Text>
+                          </Stack>
+                          <PrintControls actions={p().actions} onDone={refresh} />
+                        </Group>
+                      ) : undefined
                     }
                   >
-                    <Probed state={canvas()}>{(c) => <CanvasTrays canvas={c} />}</Probed>
-                  </Group>
-                </Show>
-              </div>
-
-              <div class="grid" hidden={view() !== "control"}>
-                <Show
-                  when={p().status}
-                  fallback={
-                    <Group title="Machine" class="full">
-                      <Text tone="muted">No printer status.</Text>
-                    </Group>
-                  }
-                >
-                  {(s) => (
-                    <>
-                      <MoveControls
-                        printer={p()}
-                        position={(i) => mm(s().CurrenCoord?.split(",")[i])}
+                    <Group
+                      title="Print"
+                      class="major"
+                      badge={
+                        <Badge tone={p().actions.includes("pause") ? "success" : "neutral"}>
+                          {label(PRINT_STATUS, info()?.Status)}
+                        </Badge>
+                      }
+                      action={
+                        <Text tone="muted" size="xs" class="value">
+                          {eta()}
+                        </Text>
+                      }
+                    >
+                      <Stack gap="0.5">
+                        <Text size="lg" weight="semibold" class="filename">
+                          {info()?.Filename || "No job"}
+                        </Text>
+                        <Text tone="muted" size="xs">
+                          {(p().status?.CurrentStatus ?? [])
+                            .map((n) => label(MACHINE_STATUS, n))
+                            .join(", ")}
+                        </Text>
+                      </Stack>
+                      <Stack gap="1.5">
+                        <div class="split">
+                          <Text class="value">{Math.round(progress(info()))}%</Text>
+                          <Text tone="muted" size="xs" class="value">
+                            {left()}
+                          </Text>
+                        </div>
+                        <Progress aria-label="Print progress" value={progress(info())} />
+                      </Stack>
+                      <div class="tiles">
+                        <Tile
+                          name="Layer"
+                          value={`${info()?.CurrentLayer ?? 0} / ${info()?.TotalLayer ?? 0}`}
+                        />
+                        <Tile
+                          name="Elapsed"
+                          value={fmt(info()?.CurrentTicks)}
+                          hint={`of ${fmt(info()?.TotalTicks)}`}
+                        />
+                        <Tile
+                          name="Speed"
+                          value={`${info()?.PrintSpeedPct ?? p().status?.PrintSpeed ?? "-"} %`}
+                          hint={SPEED_PRESETS.find((s) => s.pct === info()?.PrintSpeedPct)?.name}
+                        />
+                      </div>
+                      <Show when={info()?.ErrorNumber}>
+                        <div>
+                          <Badge tone="danger">{label(PRINT_ERROR, info()?.ErrorNumber)}</Badge>
+                        </div>
+                      </Show>
+                      <PrintControls
+                        actions={p().actions}
+                        filename={info()?.Filename}
                         onDone={refresh}
                       />
-                      <Group title="Machine" class="minor">
-                        <Stack gap="0">
-                          <Row name="Z offset" value={`${mm(s().ZOffset, 3)} mm`} />
-                          <Row
-                            name="CANVAS connected"
-                            value={
-                              s().AmsConnectStatus === undefined
-                                ? "-"
-                                : s().AmsConnectStatus
-                                  ? "Yes"
-                                  : "No"
-                            }
-                          />
-                        </Stack>
-                      </Group>
-                    </>
-                  )}
-                </Show>
-              </div>
-
-              <div class="grid" hidden={view() !== "filament"}>
-                <Group
-                  title="CANVAS slots"
-                  class="full"
-                  action={<AutoRefill canvas={canvas().data} />}
-                >
-                  <Show when={link()} fallback={<Text tone="muted">Printer not connected.</Text>}>
-                    <Probed state={canvas()}>{(c) => <CanvasTrays canvas={c} detailed />}</Probed>
+                      <SpeedMode tuning={tuning} />
+                    </Group>
                   </Show>
-                </Group>
-              </div>
-            </>
-          )}
-        </Show>
 
-        <div class="grid" hidden={view() !== "debug"}>
-          <DebugLog
-            messages={messages()}
-            shown={showMessages()}
-            onToggle={() => {
-              setShowMessages(!showMessages());
-              void refresh();
-            }}
-          />
-        </div>
-      </main>
+                  <Show when={p().status}>
+                    {(s) => (
+                      <>
+                        <Temperatures printer={p()} status={s()} onDone={refresh} />
+
+                        <Group title="Fans" class="minor" action={<FansOff tuning={tuning} />}>
+                          <FanSliders tuning={tuning} />
+                        </Group>
+
+                        <Group title="Lights" class="minor">
+                          <LightSwitch tuning={tuning} />
+                          <div class="tile inline">
+                            <Text weight="medium">RGB light</Text>
+                            <Show when={s().LightStatus?.RgbLight?.length}>
+                              <Dot color={`rgb(${s().LightStatus!.RgbLight!.join(", ")})`} />
+                              <Text tone="muted" size="xs" class="value">
+                                {s().LightStatus!.RgbLight!.join(", ")}
+                              </Text>
+                            </Show>
+                            <span class="spacer" />
+                            <Badge
+                              tone={
+                                (s().LightStatus?.RgbLight ?? []).some((n) => n > 0)
+                                  ? "success"
+                                  : "neutral"
+                              }
+                            >
+                              {(s().LightStatus?.RgbLight ?? []).some((n) => n > 0) ? "On" : "Off"}
+                            </Badge>
+                          </div>
+                        </Group>
+                      </>
+                    )}
+                  </Show>
+
+                  <Show when={link()}>
+                    <Group
+                      title="CANVAS"
+                      class="major"
+                      action={
+                        <Stack direction="row" gap="3" align="center">
+                          <AutoRefill canvas={canvas().data} />
+                          <Button
+                            as="a"
+                            href="#filament"
+                            ghost
+                            size="md"
+                            class="link-button outline"
+                          >
+                            Manage filament
+                          </Button>
+                        </Stack>
+                      }
+                    >
+                      <Probed state={canvas()}>{(c) => <CanvasTrays canvas={c} />}</Probed>
+                    </Group>
+                  </Show>
+                </div>
+
+                <div class="grid" hidden={view() !== "control"}>
+                  <Show
+                    when={p().status}
+                    fallback={
+                      <Group title="Machine" class="full">
+                        <Text tone="muted">No printer status.</Text>
+                      </Group>
+                    }
+                  >
+                    {(s) => (
+                      <>
+                        <MoveControls
+                          printer={p()}
+                          position={(i) => mm(s().CurrenCoord?.split(",")[i])}
+                          onDone={refresh}
+                        />
+                        <Group title="Machine" class="minor">
+                          <Stack gap="0">
+                            <Row name="Z offset" value={`${mm(s().ZOffset, 3)} mm`} />
+                            <Row
+                              name="CANVAS connected"
+                              value={
+                                s().AmsConnectStatus === undefined
+                                  ? "-"
+                                  : s().AmsConnectStatus
+                                    ? "Yes"
+                                    : "No"
+                              }
+                            />
+                          </Stack>
+                        </Group>
+                      </>
+                    )}
+                  </Show>
+                </div>
+
+                <div class="grid" hidden={view() !== "filament"}>
+                  <Group
+                    title="CANVAS slots"
+                    class="full"
+                    action={<AutoRefill canvas={canvas().data} />}
+                  >
+                    <Show when={link()} fallback={<Text tone="muted">Printer not connected.</Text>}>
+                      <Probed state={canvas()}>{(c) => <CanvasTrays canvas={c} detailed />}</Probed>
+                    </Show>
+                  </Group>
+                </div>
+              </>
+            )}
+          </Show>
+
+          <div class="grid" hidden={view() !== "debug"}>
+            <DebugLog
+              messages={messages()}
+              shown={showMessages()}
+              onToggle={() => {
+                setShowMessages(!showMessages());
+                void refresh();
+              }}
+            />
+          </div>
+        </main>
+
+        <aside class="side" aria-label="Camera">
+          <Group
+            title="Camera"
+            badge={<Show when={video().data?.VideoUrl}>{<Badge tone="danger">Live</Badge>}</Show>}
+            action={
+              <Show when={video().data?.VideoUrl}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => void camera?.requestFullscreen()}
+                >
+                  Fullscreen
+                </Button>
+              </Show>
+            }
+          >
+            <Show when={link()} fallback={<Text tone="muted">Printer not connected.</Text>}>
+              <Probed state={video()}>
+                {(v) =>
+                  v.VideoUrl ? (
+                    <img
+                      ref={(el) => (camera = el)}
+                      class="camera"
+                      src={v.VideoUrl}
+                      alt="Live camera feed"
+                    />
+                  ) : (
+                    <Text tone="muted">No camera feed.</Text>
+                  )
+                }
+              </Probed>
+            </Show>
+            <Show when={printer()}>
+              {(p) => (
+                <dl class="readout">
+                  <div>
+                    <Text as="dt" tone="muted" size="xs">
+                      Time left
+                    </Text>
+                    <Text as="dd" size="sm" class="value">
+                      {left().replace(" left", "") || "-"}
+                    </Text>
+                  </div>
+                  <div>
+                    <Text as="dt" tone="muted" size="xs">
+                      ETA
+                    </Text>
+                    <Text as="dd" size="sm" class="value">
+                      {eta().replace("ETA ", "") || "-"}
+                    </Text>
+                  </div>
+                  <div>
+                    <Text as="dt" tone="muted" size="xs">
+                      Updated
+                    </Text>
+                    <Text as="dd" size="sm" class="value">
+                      {p().statusAt ? new Date(p().statusAt!).toLocaleTimeString() : "-"}
+                    </Text>
+                  </div>
+                </dl>
+              )}
+            </Show>
+          </Group>
+        </aside>
+      </div>
     </div>
   );
 }
