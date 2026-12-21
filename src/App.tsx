@@ -170,6 +170,38 @@ function CanvasTrays(props: { canvas: Canvas; detailed?: boolean }) {
   );
 }
 
+/** The tray that is feeding the printer now, as a small card. */
+function CurrentFilament(props: { canvas?: Canvas }) {
+  const active = () => (props.canvas ? trays(props.canvas).find((t) => t.inUse) : undefined);
+  return (
+    <Show when={active()} fallback={<Text tone="muted">No filament in use.</Text>}>
+      {(t) => (
+        <div class="tile slot in-use">
+          <div class="slot-head">
+            <Dot color={t().filament_color} large />
+            <Stack gap="0" style={{ "min-width": 0 }}>
+              <Text weight="semibold">
+                Slot {(t().tray_id ?? 0) + 1} · {trayName(t())}
+              </Text>
+              <Text tone="muted" size="xs">
+                {[
+                  t().brand,
+                  t().filament_type,
+                  t().max_nozzle_temp
+                    ? `${t().min_nozzle_temp ?? "?"}–${t().max_nozzle_temp} °C`
+                    : "",
+                ]
+                  .filter(Boolean)
+                  .join(" · ")}
+              </Text>
+            </Stack>
+          </div>
+        </div>
+      )}
+    </Show>
+  );
+}
+
 function AutoRefill(props: { canvas?: Canvas }) {
   return (
     <Show when={props.canvas?.auto_refill !== undefined}>
@@ -642,7 +674,7 @@ export default function App() {
           </div>
         </main>
 
-        <aside class="side" aria-label="Camera">
+        <aside class="side" aria-label="Camera and filament">
           <Group
             title="Camera"
             badge={<Show when={video().data?.VideoUrl}>{<Badge tone="danger">Live</Badge>}</Show>}
@@ -703,6 +735,11 @@ export default function App() {
                   </div>
                 </dl>
               )}
+            </Show>
+          </Group>
+          <Group title="Current filament">
+            <Show when={link()} fallback={<Text tone="muted">Printer not connected.</Text>}>
+              <Probed state={canvas()}>{(c) => <CurrentFilament canvas={c} />}</Probed>
             </Show>
           </Group>
         </aside>
