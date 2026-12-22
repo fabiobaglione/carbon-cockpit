@@ -1,0 +1,204 @@
+/* Colors and font follow the app. */
+:root {
+  color-scheme: dark;
+  --page: #111;
+  --panel: #1c1c1c;
+  --line: #3a3a3a;
+  --text: #f2f2f2;
+  --muted: #b4bcc4;
+  --link: #6cb8ff;
+  --accent: #0078d4;
+}
+* {
+  box-sizing: border-box;
+}
+html {
+  scroll-behavior: smooth;
+}
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text);
+  font:
+    17px/1.6 "Noto Sans",
+    system-ui,
+    sans-serif;
+}
+.wrap {
+  width: min(1120px, 100% - 48px);
+  margin-inline: auto;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+h1 {
+  margin-top: 16px;
+  font-size: clamp(44px, 8vw, 80px);
+  line-height: 1.1;
+  letter-spacing: -0.02em;
+}
+h2 {
+  font-size: clamp(26px, 3.4vw, 36px);
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+a {
+  color: var(--link);
+}
+a:focus-visible {
+  outline: 2px solid var(--link);
+  outline-offset: 3px;
+}
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
+}
+.hero {
+  padding: 72px 0 0;
+  background: linear-gradient(#0c3153, var(--page) 720px);
+  text-align: center;
+}
+.hero img {
+  margin-inline: auto;
+}
+.lead {
+  max-width: 620px;
+  margin: 16px auto 0;
+  font-size: 22px;
+  line-height: 1.45;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin: 32px 0 16px;
+}
+.button {
+  padding: 12px 28px;
+  border: 1px solid #ffffff66;
+  border-radius: 10px;
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+}
+.button:hover {
+  border-color: #fff;
+}
+.button.primary {
+  border-color: var(--accent);
+  background: var(--accent);
+}
+.button.primary:hover {
+  border-color: #0067b8;
+  background: #0067b8;
+}
+.muted,
+.feature p,
+td,
+footer {
+  color: var(--muted);
+}
+.hero .shot {
+  margin-top: 56px;
+}
+.shot,
+.feature > img {
+  border: 1px solid var(--line);
+  border-radius: 16px;
+}
+section {
+  margin-top: 112px;
+}
+.feature {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 24px 56px;
+  align-items: center;
+}
+.feature p {
+  margin-top: 12px;
+}
+.feature.phone > img {
+  width: 300px;
+  border-radius: 28px;
+  justify-self: center;
+}
+code {
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--panel);
+  white-space: nowrap;
+}
+.download {
+  padding: 40px;
+  border-radius: 16px;
+  background: var(--panel);
+}
+table {
+  width: 100%;
+  margin: 20px 0;
+  border-collapse: collapse;
+}
+th,
+td {
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+th {
+  width: 240px;
+  padding-right: 16px;
+  font-weight: 600;
+}
+ul {
+  max-width: 760px;
+  margin: 20px 0 0;
+  padding-left: 20px;
+}
+li {
+  margin: 10px 0;
+}
+footer {
+  margin-top: 80px;
+  padding: 20px 0 40px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+}
+@media (max-width: 760px) {
+  .hero {
+    padding-top: 48px;
+  }
+  section {
+    margin-top: 72px;
+  }
+  .feature {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .download {
+    padding: 24px;
+  }
+}
+@media (max-width: 560px) {
+  th,
+  td {
+    display: block;
+    width: auto;
+  }
+  th {
+    padding-bottom: 0;
+    border: 0;
+  }
+  td {
+    padding-top: 2px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
