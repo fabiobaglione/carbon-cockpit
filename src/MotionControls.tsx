@@ -1,4 +1,12 @@
-import { Button, SegmentedControl, SegmentedControlItem, Text } from "@codeui/solid";
+import {
+  Button,
+  DataList,
+  SegmentedControl,
+  SegmentedControlItem,
+  Statistic,
+  StatisticGroup,
+  Text,
+} from "@codeui/solid";
 import type { JSX } from "@solidjs/web";
 import { createSignal, For, Show } from "solid-js";
 import { movePrinter, setTemperatures } from "./api.ts";
@@ -6,12 +14,13 @@ import { AXES, JOG_STEPS, MAX_STEP_TO_NOZZLE, type Axis, type Move } from "./mot
 import type { PrinterSnapshot } from "./types.ts";
 import { label, MACHINE_STATUS } from "./labels.ts";
 import { unwrap } from "./unwrap.ts";
-import { Group, HomeIcon, Tile } from "./ui";
+import { Group, HomeIcon } from "./ui";
 
-/** Jog and homing. `position` formats the coordinate of an axis. */
+/** Jog and homing. `position` formats the coordinate of an axis; `zOffset` is in mm. */
 export function MoveControls(props: {
   printer: PrinterSnapshot;
   position: (index: number) => string;
+  zOffset: string;
   onDone: () => Promise<void>;
 }) {
   const [step, setStep] = createSignal(10);
@@ -134,11 +143,14 @@ export function MoveControls(props: {
           <Text tone="muted" size="xs">
             Position
           </Text>
-          <div class="tiles axes">
+          <StatisticGroup label="Position" minItemWidth="6.5rem">
             <For each={AXES}>
-              {(axis, i) => <Tile name={axis} value={`${props.position(i())} mm`} />}
+              {(axis, i) => <Statistic label={axis} value={props.position(i())} unit="mm" />}
             </For>
-          </div>
+          </StatisticGroup>
+          <DataList>
+            <DataList.Item label="Z offset">{props.zOffset} mm</DataList.Item>
+          </DataList>
           <div class="move-homes">
             <For each={["X", "Y"] as const}>
               {(axis) => (

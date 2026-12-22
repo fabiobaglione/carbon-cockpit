@@ -1,6 +1,5 @@
 import { Island, IslandContent, Stack, Text } from "@codeui/solid";
 import type { JSX } from "@solidjs/web";
-import { Show } from "solid-js";
 
 export const FAN_NAMES: Record<string, string> = {
   ModelFan: "Model fan",
@@ -42,16 +41,6 @@ export function Group(props: {
   );
 }
 
-/** A label on the left, a tabular value on the right. */
-export function Row(props: { name: string; value: unknown }) {
-  return (
-    <div class="row">
-      <Text tone="muted">{props.name}</Text>
-      <Text class="value">{String(props.value ?? "-")}</Text>
-    </div>
-  );
-}
-
 /** Pre-formatted text on an inset island. */
 export function Raw(props: { children?: JSX.Element }) {
   return (
@@ -60,25 +49,6 @@ export function Raw(props: { children?: JSX.Element }) {
         {props.children}
       </IslandContent>
     </Island>
-  );
-}
-
-/** A large number with a caption, on a filled tile. */
-export function Tile(props: { name: string; value: string; hint?: string }) {
-  return (
-    <div class="tile">
-      <Text tone="muted" size="xs">
-        {props.name}
-      </Text>
-      <Text class="value" size="lg" weight="semibold">
-        {props.value}
-      </Text>
-      <Show when={props.hint}>
-        <Text tone="muted" size="xs">
-          {props.hint}
-        </Text>
-      </Show>
-    </div>
   );
 }
 

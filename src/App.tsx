@@ -2,12 +2,15 @@ import {
   Badge,
   Button,
   Checkbox,
+  DataList,
   IconButton,
   Island,
   Progress,
   Skeleton,
   Spinner,
   Stack,
+  Statistic,
+  StatisticGroup,
   Text,
   TextField,
   Dialog,
@@ -33,7 +36,7 @@ import { DebugLog } from "./DebugLog";
 import { Temperatures } from "./TemperatureControls";
 import { MoveControls } from "./MotionControls";
 import { SPEED_PRESETS } from "./tuning.ts";
-import { Group, Row, SettingsIcon, Tile } from "./ui";
+import { Group, SettingsIcon } from "./ui";
 import { fmt, label, MACHINE_STATUS, PRINT_ERROR, PRINT_STATUS, progress } from "./labels";
 
 const POLL_MS = 2000;
@@ -368,12 +371,19 @@ export default function App() {
     if (!at || !total || current === undefined || total <= current) return "";
     if (!printer()?.actions.includes("pause")) return "";
     const end = new Date(at + (total - current) * 1000);
-    return `ETA ${end.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}`;
+    return end.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
   };
   const left = () => {
     const { TotalTicks: total, CurrentTicks: current } = info() ?? {};
-    return total && current !== undefined && total > current ? `${fmt(total - current)} left` : "";
+    return total && current !== undefined && total > current ? fmt(total - current) : "";
   };
+
+  /** What the machine reports, without the state the badge already shows. */
+  const machine = () =>
+    (printer()?.status?.CurrentStatus ?? [])
+      .map((n) => label(MACHINE_STATUS, n))
+      .filter((state) => state !== label(PRINT_STATUS, info()?.Status))
+      .join(", ");
 
   return (
     <div class="page">
@@ -475,12 +485,15 @@ export default function App() {
                     when={p().status}
                     fallback={
                       p().configured ? (
-                        <Group title="Print" class="major">
+                        <Group
+                          title="Print"
+                          class="major"
+                          action={<PrintControls actions={p().actions} onDone={refresh} />}
+                        >
                           <Stack direction="row" gap="2" align="center">
                             <Spinner label="Waiting for printer status" />
                             <Text tone="muted">Waiting for printer status…</Text>
                           </Stack>
-                          <PrintControls actions={p().actions} onDone={refresh} />
                         </Group>
                       ) : undefined
                     }
@@ -494,56 +507,65 @@ export default function App() {
                         </Badge>
                       }
                       action={
-                        <Text tone="muted" size="xs" class="value">
-                          {eta()}
-                        </Text>
+                        <PrintControls
+                          actions={p().actions}
+                          filename={info()?.Filename}
+                          onDone={refresh}
+                        />
                       }
                     >
                       <Stack gap="0.5">
                         <Text size="lg" weight="semibold" class="filename">
                           {info()?.Filename || "No job"}
                         </Text>
-                        <Text tone="muted" size="xs">
-                          {(p().status?.CurrentStatus ?? [])
-                            .map((n) => label(MACHINE_STATUS, n))
-                            .join(", ")}
-                        </Text>
+                        <Show when={machine()}>
+                          <Text tone="muted" size="xs">
+                            {machine()}
+                          </Text>
+                        </Show>
                       </Stack>
                       <Stack gap="1.5">
-                        <div class="split">
-                          <Text class="value">{Math.round(progress(info()))}%</Text>
-                          <Text tone="muted" size="xs" class="value">
-                            {left()}
-                          </Text>
+                        <div class="progress">
+                          <Statistic
+                            size="lg"
+                            label="Progress"
+                            value={Math.round(progress(info()))}
+                            unit="%"
+                          />
+                          <span class="spacer" />
+                          <Show when={left()}>
+                            <Statistic label="Time left" value={left()} />
+                          </Show>
+                          <Show when={eta()}>
+                            <Statistic label="ETA" value={eta()} />
+                          </Show>
                         </div>
                         <Progress aria-label="Print progress" value={progress(info())} />
                       </Stack>
-                      <div class="tiles">
-                        <Tile
-                          name="Layer"
+                      <StatisticGroup label="Print details">
+                        <Statistic
+                          label="Layer"
                           value={`${info()?.CurrentLayer ?? 0} / ${info()?.TotalLayer ?? 0}`}
                         />
-                        <Tile
-                          name="Elapsed"
+                        <Statistic
+                          label="Elapsed"
                           value={fmt(info()?.CurrentTicks)}
-                          hint={`of ${fmt(info()?.TotalTicks)}`}
+                          description={`of ${fmt(info()?.TotalTicks)}`}
                         />
-                        <Tile
-                          name="Speed"
-                          value={`${info()?.PrintSpeedPct ?? p().status?.PrintSpeed ?? "-"} %`}
-                          hint={SPEED_PRESETS.find((s) => s.pct === info()?.PrintSpeedPct)?.name}
+                        <Statistic
+                          label="Speed"
+                          value={info()?.PrintSpeedPct ?? p().status?.PrintSpeed ?? "-"}
+                          unit="%"
+                          description={
+                            SPEED_PRESETS.find((s) => s.pct === info()?.PrintSpeedPct)?.name
+                          }
                         />
-                      </div>
+                      </StatisticGroup>
                       <Show when={info()?.ErrorNumber}>
                         <div>
                           <Badge tone="danger">{label(PRINT_ERROR, info()?.ErrorNumber)}</Badge>
                         </div>
                       </Show>
-                      <PrintControls
-                        actions={p().actions}
-                        filename={info()?.Filename}
-                        onDone={refresh}
-                      />
                       <SpeedMode tuning={tuning} />
                     </Group>
                   </Show>
@@ -611,7 +633,7 @@ export default function App() {
                   <Show
                     when={p().status}
                     fallback={
-                      <Group title="Machine" class="full">
+                      <Group title="Move" class="full">
                         <Text tone="muted">No printer status.</Text>
                       </Group>
                     }
@@ -621,13 +643,9 @@ export default function App() {
                         <MoveControls
                           printer={p()}
                           position={(i) => mm(s().CurrenCoord?.split(",")[i])}
+                          zOffset={mm(s().ZOffset, 3)}
                           onDone={refresh}
                         />
-                        <Group title="Machine" class="minor">
-                          <Stack gap="0">
-                            <Row name="Z offset" value={`${mm(s().ZOffset, 3)} mm`} />
-                          </Stack>
-                        </Group>
                       </>
                     )}
                   </Show>
@@ -707,40 +725,22 @@ export default function App() {
             </Show>
             <Show when={printer()}>
               {(p) => (
-                <dl class="readout">
-                  <div>
-                    <Text as="dt" tone="muted" size="xs">
-                      Time left
-                    </Text>
-                    <Text as="dd" size="sm" class="value">
-                      {left().replace(" left", "") || "-"}
-                    </Text>
-                  </div>
-                  <div>
-                    <Text as="dt" tone="muted" size="xs">
-                      ETA
-                    </Text>
-                    <Text as="dd" size="sm" class="value">
-                      {eta().replace("ETA ", "") || "-"}
-                    </Text>
-                  </div>
-                  <div>
-                    <Text as="dt" tone="muted" size="xs">
-                      Updated
-                    </Text>
-                    <Text as="dd" size="sm" class="value">
-                      {p().statusAt ? new Date(p().statusAt!).toLocaleTimeString() : "-"}
-                    </Text>
-                  </div>
-                </dl>
+                <DataList>
+                  <DataList.Item label="Updated">
+                    {p().statusAt ? new Date(p().statusAt!).toLocaleTimeString() : "-"}
+                  </DataList.Item>
+                </DataList>
               )}
             </Show>
           </Group>
-          <Group title="Current filament">
-            <Show when={link()} fallback={<Text tone="muted">Printer not connected.</Text>}>
-              <Probed state={canvas()}>{(c) => <CurrentFilament canvas={c} />}</Probed>
-            </Show>
-          </Group>
+          {/* On the dashboard, the CANVAS card already marks the slot in use. */}
+          <Show when={view() !== "dashboard"}>
+            <Group title="Current filament">
+              <Show when={link()} fallback={<Text tone="muted">Printer not connected.</Text>}>
+                <Probed state={canvas()}>{(c) => <CurrentFilament canvas={c} />}</Probed>
+              </Show>
+            </Group>
+          </Show>
         </aside>
       </div>
     </div>
