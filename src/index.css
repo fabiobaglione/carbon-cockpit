@@ -217,12 +217,6 @@ body {
   overflow-wrap: anywhere;
 }
 
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(8rem, 1fr));
-  gap: var(--cui-space-2);
-}
-
 .tile {
   display: flex;
   flex-direction: column;
@@ -232,20 +226,12 @@ body {
   border-radius: var(--cui-radius-md);
   background: var(--cui-surface-input);
 }
-.tile.temp {
-  gap: var(--cui-space-2);
-}
 .tile.inline {
   flex-direction: row;
   align-items: center;
   flex-wrap: wrap;
   gap: var(--cui-space-3);
   min-height: var(--cui-control-height-md);
-}
-
-.reading {
-  font-size: 1.625rem;
-  line-height: 1.2;
 }
 
 .slots {
@@ -265,17 +251,6 @@ body {
 }
 .slot.in-use {
   box-shadow: inset 0 0 0 2px var(--cui-action-success-base);
-}
-
-.row {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--cui-space-3);
-  padding: var(--cui-space-1) 0;
-}
-.row > :last-child {
-  text-align: right;
-  overflow-wrap: anywhere;
 }
 
 .value {
@@ -305,22 +280,6 @@ body {
 .camera {
   width: 100%;
   border-radius: var(--cui-radius-md);
-}
-
-/* Time left, ETA and last update in one row under the feed. */
-.readout {
-  display: flex;
-  justify-content: space-between;
-  gap: var(--cui-space-3);
-  margin: 0;
-}
-.readout > div {
-  display: flex;
-  flex-direction: column;
-  min-width: 0;
-}
-.readout dd {
-  margin: 0;
 }
 
 .outline {
@@ -362,23 +321,6 @@ body {
   background: var(--cui-surface-track);
 }
 
-.meter {
-  height: var(--cui-space-1);
-  border-radius: var(--cui-radius-full);
-  background: var(--cui-surface-track);
-  overflow: hidden;
-}
-.meter > div {
-  height: 100%;
-  border-radius: inherit;
-}
-.meter.heating > div {
-  background: var(--cui-action-caution-base);
-}
-.meter.ready > div {
-  background: var(--cui-action-success-base);
-}
-
 .slot-head {
   display: flex;
   align-items: center;
@@ -386,6 +328,9 @@ body {
 }
 
 .target {
+  /* Room for the Set button, so the tile keeps its height when it appears. */
+  min-height: var(--cui-control-height-md);
+  margin-top: var(--cui-space-1);
   display: flex;
   align-items: center;
   gap: var(--cui-space-2);
@@ -399,10 +344,6 @@ body {
   background: var(--cui-surface-panel);
   border-color: var(--cui-border-menu);
   font-variant-numeric: tabular-nums;
-}
-
-.tiles.temps {
-  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
 }
 
 .move {
@@ -463,10 +404,6 @@ body {
   flex-direction: column;
   gap: var(--cui-space-2);
   min-width: 0;
-}
-
-.tiles.axes {
-  grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
 }
 
 .move-homes {

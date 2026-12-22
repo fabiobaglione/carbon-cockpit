@@ -2,12 +2,15 @@ import {
   Badge,
   Button,
   Checkbox,
+  DataList,
   IconButton,
   Island,
   Progress,
   Skeleton,
   Spinner,
   Stack,
+  Statistic,
+  StatisticGroup,
   Text,
   TextField,
   Dialog,
@@ -33,7 +36,7 @@ import { DebugLog } from "./DebugLog";
 import { Temperatures } from "./TemperatureControls";
 import { MoveControls } from "./MotionControls";
 import { SPEED_PRESETS } from "./tuning.ts";
-import { Group, Row, SettingsIcon, Tile } from "./ui";
+import { Group, SettingsIcon } from "./ui";
 import { fmt, label, MACHINE_STATUS, PRINT_ERROR, PRINT_STATUS, progress } from "./labels";
 
 const POLL_MS = 2000;
@@ -518,22 +521,25 @@ export default function App() {
                         </div>
                         <Progress aria-label="Print progress" value={progress(info())} />
                       </Stack>
-                      <div class="tiles">
-                        <Tile
-                          name="Layer"
+                      <StatisticGroup label="Print details">
+                        <Statistic
+                          label="Layer"
                           value={`${info()?.CurrentLayer ?? 0} / ${info()?.TotalLayer ?? 0}`}
                         />
-                        <Tile
-                          name="Elapsed"
+                        <Statistic
+                          label="Elapsed"
                           value={fmt(info()?.CurrentTicks)}
-                          hint={`of ${fmt(info()?.TotalTicks)}`}
+                          description={`of ${fmt(info()?.TotalTicks)}`}
                         />
-                        <Tile
-                          name="Speed"
-                          value={`${info()?.PrintSpeedPct ?? p().status?.PrintSpeed ?? "-"} %`}
-                          hint={SPEED_PRESETS.find((s) => s.pct === info()?.PrintSpeedPct)?.name}
+                        <Statistic
+                          label="Speed"
+                          value={info()?.PrintSpeedPct ?? p().status?.PrintSpeed ?? "-"}
+                          unit="%"
+                          description={
+                            SPEED_PRESETS.find((s) => s.pct === info()?.PrintSpeedPct)?.name
+                          }
                         />
-                      </div>
+                      </StatisticGroup>
                       <Show when={info()?.ErrorNumber}>
                         <div>
                           <Badge tone="danger">{label(PRINT_ERROR, info()?.ErrorNumber)}</Badge>
@@ -624,9 +630,9 @@ export default function App() {
                           onDone={refresh}
                         />
                         <Group title="Machine" class="minor">
-                          <Stack gap="0">
-                            <Row name="Z offset" value={`${mm(s().ZOffset, 3)} mm`} />
-                          </Stack>
+                          <DataList>
+                            <DataList.Item label="Z offset">{mm(s().ZOffset, 3)} mm</DataList.Item>
+                          </DataList>
                         </Group>
                       </>
                     )}
@@ -707,32 +713,15 @@ export default function App() {
             </Show>
             <Show when={printer()}>
               {(p) => (
-                <dl class="readout">
-                  <div>
-                    <Text as="dt" tone="muted" size="xs">
-                      Time left
-                    </Text>
-                    <Text as="dd" size="sm" class="value">
-                      {left().replace(" left", "") || "-"}
-                    </Text>
-                  </div>
-                  <div>
-                    <Text as="dt" tone="muted" size="xs">
-                      ETA
-                    </Text>
-                    <Text as="dd" size="sm" class="value">
-                      {eta().replace("ETA ", "") || "-"}
-                    </Text>
-                  </div>
-                  <div>
-                    <Text as="dt" tone="muted" size="xs">
-                      Updated
-                    </Text>
-                    <Text as="dd" size="sm" class="value">
-                      {p().statusAt ? new Date(p().statusAt!).toLocaleTimeString() : "-"}
-                    </Text>
-                  </div>
-                </dl>
+                <DataList layout="columns">
+                  <DataList.Item label="Time left">
+                    {left().replace(" left", "") || "-"}
+                  </DataList.Item>
+                  <DataList.Item label="ETA">{eta().replace("ETA ", "") || "-"}</DataList.Item>
+                  <DataList.Item label="Updated">
+                    {p().statusAt ? new Date(p().statusAt!).toLocaleTimeString() : "-"}
+                  </DataList.Item>
+                </DataList>
               )}
             </Show>
           </Group>
