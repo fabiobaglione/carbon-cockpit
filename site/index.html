@@ -1,0 +1,184 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="dark" />
+    <title>Carbon Cockpit</title>
+    <meta
+      name="description"
+      content="Dashboard for the Elegoo Centauri Carbon. Linux, macOS, Windows or a browser. Open source."
+    />
+    <!-- Printables ownership check: paste the printables:app meta tag from the "Add app" form here and keep it. -->
+    <meta property="og:title" content="Carbon Cockpit" />
+    <meta property="og:description" content="Dashboard for the Elegoo Centauri Carbon." />
+    <meta property="og:type" content="website" />
+    <meta
+      property="og:image"
+      content="https://fabiobaglione.github.io/carbon-cockpit/assets/social.png"
+    />
+    <link rel="icon" type="image/svg+xml" href="assets/favicon.svg" />
+    <link rel="stylesheet" href="style.css" />
+  </head>
+  <body>
+    <header class="hero">
+      <div class="wrap">
+        <img src="assets/logo.svg" width="96" height="96" alt="" />
+        <h1>Carbon Cockpit</h1>
+        <p class="lead">
+          Watch and control your Elegoo Centauri Carbon from your computer or phone.
+        </p>
+        <div class="actions">
+          <a class="button primary" href="#download">Download</a
+          ><a class="button" href="https://github.com/fabiobaglione/carbon-cockpit"
+            >View on GitHub</a
+          >
+        </div>
+        <p class="muted">Free and open source, for Linux, Windows and macOS</p>
+        <img
+          class="shot"
+          src="assets/dashboard.webp"
+          width="2000"
+          height="1500"
+          alt="The dashboard during a print, with progress, temperatures, fans, camera and current filament."
+        />
+      </div>
+    </header>
+    <main class="wrap">
+      <section class="feature">
+        <div>
+          <h2>Adjust it while it prints</h2>
+          <p>
+            Set nozzle and bed temperatures, change the three fans, switch the chamber light or pick
+            one of the four speed modes. Pause, resume and stop are on the same screen.
+          </p>
+        </div>
+        <img
+          loading="lazy"
+          src="assets/temperatures.webp"
+          width="1400"
+          height="907"
+          alt="Temperature targets, fan sliders and the chamber light switch."
+        />
+      </section>
+      <section class="feature">
+        <div>
+          <h2>Home and jog the axes</h2>
+          <p>
+            Move in steps from 0.1 to 50 mm. Movement is locked while the printer is busy, and the
+            bed rises at most 10 mm at a time.
+          </p>
+        </div>
+        <img
+          loading="lazy"
+          src="assets/move.webp"
+          width="1400"
+          height="531"
+          alt="Jog pad for X, Y and Z, current position and homing buttons."
+        />
+      </section>
+      <section class="feature">
+        <div>
+          <h2>See every CANVAS slot</h2>
+          <p>Material, color and temperature range of each slot, with the one in use marked.</p>
+        </div>
+        <img
+          loading="lazy"
+          src="assets/filament.webp"
+          width="1400"
+          height="582"
+          alt="Four CANVAS slots with their filament, the second in use."
+        />
+      </section>
+      <section class="feature phone">
+        <div>
+          <h2>Works in your phone browser</h2>
+          <p>
+            <a href="https://github.com/fabiobaglione/carbon-cockpit#production">Run the server</a>
+            on a computer at home with <code>HOST=0.0.0.0</code>, then open it by IP address from
+            any device on your network.
+          </p>
+        </div>
+        <img
+          loading="lazy"
+          src="assets/phone.webp"
+          width="720"
+          height="1558"
+          alt="The dashboard on a phone."
+        />
+      </section>
+      <section class="download" id="download">
+        <h2>Download</h2>
+        <table>
+          <tr>
+            <th scope="row">
+              <a
+                href="https://github.com/fabiobaglione/carbon-cockpit/releases/latest/download/CarbonCockpit-x86_64.AppImage"
+                >Linux AppImage</a
+              >
+            </th>
+            <td>x86_64, glibc 2.38 or newer, webkit2gtk-4.1. Make it executable and run it.</td>
+          </tr>
+          <tr>
+            <th scope="row">
+              <a
+                href="https://github.com/fabiobaglione/carbon-cockpit/releases/latest/download/win-x64-CarbonCockpit-Setup.zip"
+                >Windows installer</a
+              >
+            </th>
+            <td>64-bit. Not signed, so SmartScreen warns on the first launch.</td>
+          </tr>
+          <tr>
+            <th scope="row">
+              <a
+                href="https://github.com/fabiobaglione/carbon-cockpit/releases/latest/download/macos-arm64-CarbonCockpit.dmg"
+                >macOS, Apple silicon</a
+              >
+            </th>
+            <td>Not signed, so Gatekeeper warns on the first launch.</td>
+          </tr>
+          <tr>
+            <th scope="row">
+              <a
+                href="https://github.com/fabiobaglione/carbon-cockpit/releases/latest/download/macos-x64-CarbonCockpit.dmg"
+                >macOS, Intel</a
+              >
+            </th>
+            <td>Not signed, so Gatekeeper warns on the first launch.</td>
+          </tr>
+        </table>
+        <p>After installing, open Settings and enter the printer's IP address.</p>
+      </section>
+      <section>
+        <h2>Before you install</h2>
+        <ul>
+          <li>
+            Centauri Carbon only, developed against firmware V1.4.49. The Centauri Carbon 2 is not
+            supported.
+          </li>
+          <li>It does not slice, upload files or start prints.</li>
+          <li>
+            There is no password. Anyone who can open the app can heat the printer and move it, so
+            keep it on a trusted network.
+          </li>
+          <li>
+            On firmware V1.4.49 homing can stop and wait for a nozzle temperature. The app shows a
+            button to continue. Homing heats the nozzle to 140 °C.
+          </li>
+          <li>
+            CANVAS slots are read only and based on community protocol notes.
+            <a href="https://github.com/fabiobaglione/carbon-cockpit/issues">Report</a> a slot that
+            shows up wrong.
+          </li>
+        </ul>
+      </section>
+    </main>
+    <footer class="wrap">
+      <p>
+        Screenshots use sample data and the camera image is a drawing. Not affiliated with or
+        endorsed by Elegoo. Interface built with
+        <a href="https://github.com/riccardoperra/codeui">CodeUI</a> by Riccardo Perra.
+      </p>
+    </footer>
+  </body>
+</html>
