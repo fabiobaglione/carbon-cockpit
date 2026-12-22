@@ -3,14 +3,8 @@ name: Release
 on:
   push:
     tags: ["v*"]
-  # Build and smoke-test without publishing when the packaging changes.
-  pull_request:
-    paths:
-      - .github/workflows/release.yml
-      - desktop/**
-      - package.json
-      - pnpm-lock.yaml
-      - vite.config.ts
+  # Run by hand to build and smoke-test without publishing.
+  workflow_dispatch:
 
 permissions:
   contents: read
