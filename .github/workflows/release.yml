@@ -67,7 +67,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-0 xvfb xauth
           xvfb-run -a sh desktop/smoke-test.sh "$PWD/release/CarbonCockpit-x86_64.AppImage"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release
           path: release/assets/
@@ -96,7 +96,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: sh desktop/build-installer.sh
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release-${{ matrix.os }}
           path: release/assets/
@@ -109,7 +109,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: release*
           merge-multiple: true
