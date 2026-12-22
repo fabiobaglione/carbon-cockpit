@@ -1,4 +1,13 @@
-import { AlertDialog, Button, Stack, Text, TextField } from "@codeui/solid";
+import {
+  AlertDialog,
+  Button,
+  Meter,
+  Stack,
+  Statistic,
+  StatisticGroup,
+  Text,
+  TextField,
+} from "@codeui/solid";
 import { createSignal, Show } from "solid-js";
 import { setTemperatures } from "./api.ts";
 import { HEATERS, type Heater, type Targets } from "./heat.ts";
@@ -31,44 +40,35 @@ function Temperature(props: {
   const parsed = () => (/^\d{1,3}$/.test(draft() ?? "") ? Number(draft()) : null);
   const edited = () => parsed() !== null && draft() !== current();
   const deg = (n?: number) => (n === undefined ? "-" : (Math.round(n * 10) / 10).toFixed(1));
-  const ratio = () => {
-    const { current, target } = props;
-    return current !== undefined && target ? Math.min(100, (current / target) * 100) : 0;
-  };
   const state = () => {
     const { current, target } = props;
-    if (current === undefined || !target) return { tone: "off", text: "Heater off" };
+    if (current === undefined || !target) return "Heater off";
     const gap = target - current;
-    if (gap > AT_TARGET) return { tone: "heating", text: `Heating · ${Math.round(gap)} °C to go` };
-    if (gap < -AT_TARGET) return { tone: "heating", text: "Cooling down" };
-    return { tone: "ready", text: "At target" };
+    if (gap > AT_TARGET) return `Heating · ${Math.round(gap)} °C to go`;
+    if (gap < -AT_TARGET) return "Cooling down";
+    return "At target";
   };
   return (
-    <div class="tile temp">
-      <Text tone="muted" size="xs">
-        {props.name}
-      </Text>
-      <Text class="value reading" weight="semibold">
-        {deg(props.current)} °C
-      </Text>
-      <div
-        class={`meter ${state().tone}`}
-        role="progressbar"
-        aria-label={`${props.name} temperature against its target`}
-        aria-valuemin={0}
-        aria-valuemax={100}
-        aria-valuenow={Math.round(ratio())}
-      >
-        <div style={{ width: `${ratio()}%` }} />
-      </div>
-      <Show
-        when={props.heater}
-        fallback={
-          <Text tone="muted" size="xs">
-            Read only
-          </Text>
-        }
-      >
+    <Statistic
+      label={props.name}
+      value={deg(props.current)}
+      unit="°C"
+      description={props.note ?? state()}
+      visual={
+        <Show when={props.heater}>
+          {(heater) => (
+            <Meter
+              aria-label={`${props.name} temperature`}
+              value={props.current ?? 0}
+              maxValue={HEATERS[heater()].max}
+              target={props.target || undefined}
+              getValueLabel={() => `${deg(props.current)} °C`}
+            />
+          )}
+        </Show>
+      }
+    >
+      <Show when={props.heater}>
         {(heater) => (
           <form
             class="target"
@@ -99,10 +99,7 @@ function Temperature(props: {
           </form>
         )}
       </Show>
-      <Text tone="muted" size="xs">
-        {props.note ?? state().text}
-      </Text>
-    </div>
+    </Statistic>
   );
 }
 
@@ -130,19 +127,21 @@ export function Temperatures(props: {
     }
   };
   return (
-    <Group title="Temperatures" class="major">
-      <div class="inline-row">
+    <Group
+      title="Temperatures"
+      class="major"
+      action={
         <Button
           class="outline"
           ghost
-          size="md"
           disabled={locked()}
           onClick={() => setAsk({ nozzle: 0, bed: 0 })}
         >
           Cool down
         </Button>
-      </div>
-      <div class="tiles temps">
+      }
+    >
+      <StatisticGroup label="Temperatures" minItemWidth="11rem">
         <Temperature
           name="Nozzle"
           heater="nozzle"
@@ -160,7 +159,7 @@ export function Temperatures(props: {
           onSet={(bed) => setAsk({ bed })}
         />
         <Temperature name="Chamber" current={props.status.TempOfBox} note="No chamber heater" />
-      </div>
+      </StatisticGroup>
       <Show when={error()}>
         <Text tone="danger" role="alert">
           {error()}

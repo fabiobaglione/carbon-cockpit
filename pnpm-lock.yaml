@@ -186,8 +186,8 @@ importers:
   .:
     dependencies:
       '@codeui/solid':
-        specifier: ^0.9.1
-        version: 0.9.1(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)
+        specifier: ^0.13.0
+        version: 0.13.0(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)
       '@solidjs/web':
         specifier: ^2.0.5
         version: 2.0.5(solid-js@2.0.5)
@@ -245,18 +245,18 @@ packages:
   '@cacheable/utils@2.5.0':
     resolution: {integrity: sha512-buipgOVDkkPXNR5+xBpDw7Zk2n1EvU7qBJCNUcL7rhQ//kfpOXPAvQ511Os0vpLYJ1pZnvudNytkQt2hst3wqA==}
 
-  '@codeui/inkstone@0.6.1':
-    resolution: {integrity: sha512-LdYLsv+q1Jhwr1Fhs8+sppD9uyX2lN58TiHGETVwct5W2mqye0gctKlpJf6LZr2l0k0o8SNz7FzzzFjUo/v7gA==}
+  '@codeui/inkstone@0.7.0':
+    resolution: {integrity: sha512-QfFGUuwugotv5SHNHJ26s1M4tDZm9Yv7vVXhuN8eYGL8Nxi8n11hhppbCQS65QtOIyEJ+Uh5j0vA6Kzn9j3oBw==}
 
-  '@codeui/solid@0.9.1':
-    resolution: {integrity: sha512-OB0OQk2rct7Zg9HjXmGorUbdIzunTYt4nR77Mk8GVAuHPkcJ73xjTvLSzI3XVHA+Da5BsSGotczcx1tE1kiAtQ==}
+  '@codeui/solid@0.13.0':
+    resolution: {integrity: sha512-7Q+Sd2NNtKhATP9RGWiVgcQodnZbsk22iTFD4brPA3S5s2usfV3NQ3SoXvL3qAHEOvMi7dnTro1kKYEWFrh0Vw==}
     hasBin: true
     peerDependencies:
       '@solidjs/web': ^2.0.0
       solid-js: ^2.0.0
 
-  '@codeui/styles@0.9.1':
-    resolution: {integrity: sha512-oj/wP4QLX41EmA5x+E2RVkg6cf62qnw0Q3M+d9tj//nldx4Ge4mxWqqP52jTNUXvH06M6hYvFYCOJNLSimJuqw==}
+  '@codeui/styles@0.13.0':
+    resolution: {integrity: sha512-V5WEvR+c1scNqEyNSbrHrBsRwjMjA9pXe3y++xv67pJQ55sIq+8tkfA/nIzauguHkJSqlLB0PDbo4P+ghyoiAw==}
 
   '@emnapi/core@1.11.3':
     resolution: {integrity: sha512-zLpS5asjEb7lq8jYLq37N6XKaE41DIexlY1rF/z4/tIl3wo13Sqm28fRyfIsKZD+NZ8mM5RoKkpW/rBcuoSZSg==}
@@ -1409,11 +1409,11 @@ snapshots:
       hashery: 1.5.1
       keyv: 5.6.0
 
-  '@codeui/inkstone@0.6.1': {}
+  '@codeui/inkstone@0.7.0': {}
 
-  '@codeui/solid@0.9.1(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)':
+  '@codeui/solid@0.13.0(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)':
     dependencies:
-      '@codeui/styles': 0.9.1
+      '@codeui/styles': 0.13.0
       '@kobalte/core': 2.1.0(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)
       '@kobalte/utils': 2.0.0(@solidjs/web@2.0.5(solid-js@2.0.5))(solid-js@2.0.5)
       '@maskito/core': 3.11.1
@@ -1428,9 +1428,9 @@ snapshots:
       polished: 4.3.1
       solid-js: 2.0.5
 
-  '@codeui/styles@0.9.1':
+  '@codeui/styles@0.13.0':
     dependencies:
-      '@codeui/inkstone': 0.6.1
+      '@codeui/inkstone': 0.7.0
       csstype: 3.2.4
 
   '@emnapi/core@1.11.3':
