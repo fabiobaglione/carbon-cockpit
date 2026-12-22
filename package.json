@@ -11,7 +11,7 @@
     "start": "node --env-file-if-exists=.env dist/server/node.js",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "lint": "eslint .",
+    "lint": "oxlint",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
@@ -43,15 +43,12 @@
   },
   "packageManager": "pnpm@12.29.0",
   "devDependencies": {
-    "@eslint/js": "^10.0.1",
     "@solidjs/vite-plugin": "^3.0.1",
     "@types/node": "^26.6.11",
-    "eslint": "^10.17.0",
-    "eslint-config-prettier": "^10.2.0",
-    "globals": "^17.15.0",
+    "oxlint": "^1.98.0",
+    "oxlint-tsgolint": "^7.1.2000",
     "prettier": "^3.10.3",
-    "typescript": "^6.0.3",
-    "typescript-eslint": "^8.76.0",
+    "typescript": "^7.1.2",
     "vite": "^8.4.4",
     "vitest": "^5.1.2"
   },
