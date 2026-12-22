@@ -20,7 +20,7 @@ git commit -am "chore: release vX.Y.Z"                  # merge it through a PR
 git tag vX.Y.Z && git push origin vX.Y.Z
 ```
 
-The tag triggers `.github/workflows/release.yml`. It checks that the tag matches `package.json`, runs the CI checks, builds, and publishes a GitHub Release with generated notes, the Linux AppImage, the macOS (arm64, x64) and Windows installers built by `desktop/build-installer.sh` on their own runners, and a tarball of the build output (runs with `node dist/server/node.js`, no install needed). Pull requests that touch the packaging run the same build without publishing.
+The tag triggers `.github/workflows/release.yml`. It checks that the tag matches `package.json`, runs the CI checks, builds, and publishes a GitHub Release with generated notes, the Linux AppImage, the macOS (arm64, x64) and Windows installers built by `desktop/build-installer.sh` on their own runners, and a tarball of the build output (runs with `node dist/server/node.js`, no install needed). Nothing is published unless every build passes. Pull requests do not build the installers: after a packaging change, run `gh workflow run release.yml --ref <branch>` to build them without publishing.
 
 ## Documentation
 
