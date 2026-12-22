@@ -290,11 +290,6 @@ body {
   font-size: var(--cui-font-size-xs);
 }
 
-/* @codeui/solid lets the box shrink when the description wraps. */
-.cui-checkbox-control {
-  flex-shrink: 0;
-}
-
 .dot {
   flex: none;
   width: var(--cui-space-6);
