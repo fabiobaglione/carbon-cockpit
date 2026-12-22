@@ -1,5 +1,6 @@
 import {
   Button,
+  DataList,
   SegmentedControl,
   SegmentedControlItem,
   Statistic,
@@ -15,10 +16,11 @@ import { label, MACHINE_STATUS } from "./labels.ts";
 import { unwrap } from "./unwrap.ts";
 import { Group, HomeIcon } from "./ui";
 
-/** Jog and homing. `position` formats the coordinate of an axis. */
+/** Jog and homing. `position` formats the coordinate of an axis; `zOffset` is in mm. */
 export function MoveControls(props: {
   printer: PrinterSnapshot;
   position: (index: number) => string;
+  zOffset: string;
   onDone: () => Promise<void>;
 }) {
   const [step, setStep] = createSignal(10);
@@ -146,6 +148,9 @@ export function MoveControls(props: {
               {(axis, i) => <Statistic label={axis} value={props.position(i())} unit="mm" />}
             </For>
           </StatisticGroup>
+          <DataList>
+            <DataList.Item label="Z offset">{props.zOffset} mm</DataList.Item>
+          </DataList>
           <div class="move-homes">
             <For each={["X", "Y"] as const}>
               {(axis) => (

@@ -127,18 +127,20 @@ export function Temperatures(props: {
     }
   };
   return (
-    <Group title="Temperatures" class="major">
-      <div class="inline-row">
+    <Group
+      title="Temperatures"
+      class="major"
+      action={
         <Button
           class="outline"
           ghost
-          size="md"
           disabled={locked()}
           onClick={() => setAsk({ nozzle: 0, bed: 0 })}
         >
           Cool down
         </Button>
-      </div>
+      }
+    >
       <StatisticGroup label="Temperatures" minItemWidth="11rem">
         <Temperature
           name="Nozzle"

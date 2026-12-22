@@ -24,7 +24,7 @@ body {
   overflow: hidden;
   display: flex;
   flex-direction: column;
-  gap: var(--cui-space-4);
+  gap: var(--cui-space-1-5);
   width: 100%;
   max-width: 1280px;
   margin: 0 auto;
@@ -36,7 +36,7 @@ body {
   display: flex;
   flex: 1 1 auto;
   min-height: 0;
-  gap: var(--cui-space-4);
+  gap: var(--cui-space-1-5);
   align-items: stretch;
 }
 
@@ -44,7 +44,7 @@ body {
   display: flex;
   flex: 1 1 36rem;
   flex-direction: column;
-  gap: var(--cui-space-4);
+  gap: var(--cui-space-1-5);
   min-width: 0;
   overflow-y: auto;
   padding-bottom: var(--cui-space-8);
@@ -57,7 +57,7 @@ body {
   display: flex;
   flex: 0 0 360px;
   flex-direction: column;
-  gap: var(--cui-space-4);
+  gap: var(--cui-space-1-5);
   max-width: 100%;
 }
 @media (max-width: 960px) {
@@ -173,7 +173,7 @@ body {
 .grid {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--cui-space-4);
+  gap: var(--cui-space-1-5);
   align-items: stretch;
 }
 
@@ -206,11 +206,16 @@ body {
   flex: 1 1 auto;
 }
 
-.split {
+/* In a card header, an error goes below the title and the buttons. */
+.full-row {
+  flex-basis: 100%;
+}
+
+.progress {
   display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: var(--cui-space-3);
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--cui-space-2) var(--cui-space-6);
 }
 
 .filename {

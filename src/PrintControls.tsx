@@ -91,7 +91,7 @@ export function PrintControls(props: {
         </AlertDialog>
       </Stack>
       <Show when={error()}>
-        <Text tone="danger" role="alert">
+        <Text tone="danger" role="alert" class="full-row">
           {error()}
         </Text>
       </Show>
