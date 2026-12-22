@@ -1,6 +1,5 @@
 minimumReleaseAgeExclude:
   - vite@8.4.4
-  - "@typescript-eslint/tsconfig-utils@8.76.0"
   - "@codeui/solid@0.13.0"
   - "@codeui/styles@0.13.0"
 permissions:

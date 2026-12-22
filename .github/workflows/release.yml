@@ -3,14 +3,8 @@ name: Release
 on:
   push:
     tags: ["v*"]
-  # Build and smoke-test without publishing when the packaging changes.
-  pull_request:
-    paths:
-      - .github/workflows/release.yml
-      - desktop/**
-      - package.json
-      - pnpm-lock.yaml
-      - vite.config.ts
+  # Run by hand to build and smoke-test without publishing.
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -67,7 +61,7 @@ jobs:
           sudo apt-get install -y --no-install-recommends libwebkit2gtk-4.1-0 xvfb xauth
           xvfb-run -a sh desktop/smoke-test.sh "$PWD/release/CarbonCockpit-x86_64.AppImage"
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release
           path: release/assets/
@@ -96,7 +90,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: sh desktop/build-installer.sh
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: release-${{ matrix.os }}
           path: release/assets/
@@ -109,7 +103,7 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/download-artifact@v4
+      - uses: actions/download-artifact@v8
         with:
           pattern: release*
           merge-multiple: true

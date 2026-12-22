@@ -24,7 +24,7 @@ The page shows live status, the camera and a message log. It can pause, resume a
 | ---------------- | ------------------------------- |
 | `pnpm dev`       | The app with live reload        |
 | `pnpm typecheck` | Type-check                      |
-| `pnpm lint`      | ESLint                          |
+| `pnpm lint`      | Oxlint, with type-aware rules   |
 | `pnpm format`    | Prettier (`format:check` in CI) |
 | `pnpm test`      | Run the tests                   |
 | `pnpm build`     | Production build (`dist/`)      |
