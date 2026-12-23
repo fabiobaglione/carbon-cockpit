@@ -1,19 +1,10 @@
-import {
-  AlertDialog,
-  Button,
-  Meter,
-  Stack,
-  Statistic,
-  StatisticGroup,
-  Text,
-  TextField,
-} from "@codeui/solid";
+import { AlertDialog, Button, Stack, Text, TextField } from "@codeui/solid";
 import { createSignal, Show } from "solid-js";
 import { setTemperatures } from "./api.ts";
 import { HEATERS, type Heater, type Targets } from "./heat.ts";
 import type { PrinterSnapshot, Status } from "./types.ts";
 import { unwrap } from "./unwrap.ts";
-import { Group } from "./ui";
+import { Section } from "./ui";
 
 /** How close to its target a heater counts as there, in °C. */
 const AT_TARGET = 2;
@@ -49,26 +40,27 @@ function Temperature(props: {
     return "At target";
   };
   return (
-    <Statistic
-      label={props.name}
-      value={deg(props.current)}
-      unit="°C"
-      description={props.note ?? state()}
-      visual={
-        <Show when={props.heater}>
-          {(heater) => (
-            <Meter
-              aria-label={`${props.name} temperature`}
-              value={props.current ?? 0}
-              maxValue={HEATERS[heater()].max}
-              target={props.target || undefined}
-              getValueLabel={() => `${deg(props.current)} °C`}
-            />
-          )}
+    <div class="temp">
+      <div>
+        <Text weight="medium">{props.name}</Text>
+        {/* Only what the two numbers do not say already. */}
+        <Show when={!props.note && !["At target", "Heater off"].includes(state())}>
+          <Text tone="muted" size="xs">
+            {state()}
+          </Text>
         </Show>
-      }
-    >
-      <Show when={props.heater}>
+      </div>
+      <Text size="lg" weight="semibold" class="value temp-now">
+        {deg(props.current)} °C
+      </Text>
+      <Show
+        when={props.heater}
+        fallback={
+          <Text tone="muted" class="target">
+            {props.note}
+          </Text>
+        }
+      >
         {(heater) => (
           <form
             class="target"
@@ -80,6 +72,7 @@ function Temperature(props: {
               setDraft(null);
             }}
           >
+            <Text tone="muted">to</Text>
             <TextField
               aria-label={`${props.name} target`}
               inputmode="numeric"
@@ -92,14 +85,14 @@ function Temperature(props: {
             />
             <Text tone="muted">°C</Text>
             <Show when={edited()}>
-              <Button type="submit" variant="primary" size="md" disabled={props.disabled}>
+              <Button type="submit" variant="primary" size="sm" disabled={props.disabled}>
                 Set
               </Button>
             </Show>
           </form>
         )}
       </Show>
-    </Statistic>
+    </div>
   );
 }
 
@@ -127,9 +120,8 @@ export function Temperatures(props: {
     }
   };
   return (
-    <Group
+    <Section
       title="Temperatures"
-      class="major"
       action={
         <Button
           class="outline"
@@ -141,25 +133,23 @@ export function Temperatures(props: {
         </Button>
       }
     >
-      <StatisticGroup label="Temperatures" minItemWidth="11rem">
-        <Temperature
-          name="Nozzle"
-          heater="nozzle"
-          current={props.status.TempOfNozzle}
-          target={props.status.TempTargetNozzle}
-          disabled={locked()}
-          onSet={(nozzle) => setAsk({ nozzle })}
-        />
-        <Temperature
-          name="Bed"
-          heater="bed"
-          current={props.status.TempOfHotbed}
-          target={props.status.TempTargetHotbed}
-          disabled={locked()}
-          onSet={(bed) => setAsk({ bed })}
-        />
-        <Temperature name="Chamber" current={props.status.TempOfBox} note="No chamber heater" />
-      </StatisticGroup>
+      <Temperature
+        name="Nozzle"
+        heater="nozzle"
+        current={props.status.TempOfNozzle}
+        target={props.status.TempTargetNozzle}
+        disabled={locked()}
+        onSet={(nozzle) => setAsk({ nozzle })}
+      />
+      <Temperature
+        name="Bed"
+        heater="bed"
+        current={props.status.TempOfHotbed}
+        target={props.status.TempTargetHotbed}
+        disabled={locked()}
+        onSet={(bed) => setAsk({ bed })}
+      />
+      <Temperature name="Chamber" current={props.status.TempOfBox} note="no heater" />
       <Show when={error()}>
         <Text tone="danger" role="alert">
           {error()}
@@ -190,6 +180,6 @@ export function Temperatures(props: {
           </AlertDialog.Content>
         </AlertDialog.Portal>
       </AlertDialog>
-    </Group>
+    </Section>
   );
 }
