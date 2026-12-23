@@ -106,7 +106,7 @@ export function SpeedMode(props: { tuning: Controller }) {
   // Plain buttons on purpose: a SegmentedControl selects its first option by itself when
   // the value matches none, and calls onChange, which would send Silent to the printer.
   return (
-    <div class="inline-row">
+    <div class="speed">
       <Text tone="muted" size="xs">
         Speed mode
       </Text>
@@ -132,7 +132,7 @@ export function SpeedMode(props: { tuning: Controller }) {
 
 export function LightSwitch(props: { tuning: Controller }) {
   return (
-    <div class="tile inline switch-row">
+    <div class="row switch-row">
       <Switch
         label="Chamber light"
         checked={props.tuning.light()}

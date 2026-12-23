@@ -41,6 +41,22 @@ export function Group(props: {
   );
 }
 
+/** A titled column inside a card that holds several. */
+export function Section(props: { title: string; action?: JSX.Element; children?: JSX.Element }) {
+  return (
+    <section class="section" aria-label={props.title}>
+      <div class="group-header section-header">
+        <Text as="h2" size="md" weight="semibold">
+          {props.title}
+        </Text>
+        <span class="spacer" />
+        {props.action}
+      </div>
+      {props.children}
+    </section>
+  );
+}
+
 /** Pre-formatted text on an inset island. */
 export function Raw(props: { children?: JSX.Element }) {
   return (

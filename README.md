@@ -11,7 +11,7 @@ Set the printer IP with the **Settings** button. It is saved per user (`~/.confi
 
 ![Carbon Cockpit dashboard (sample data)](docs/screenshot.png)
 
-The page shows live status, the camera and a message log. It can pause, resume and stop a print, set temperatures, speed, fans and the light, and home or jog the axes.
+The dashboard puts the camera beside the time left and the print controls, with the CANVAS slots under it and temperatures, fans and lights below. The app also has a message log. It can pause, resume and stop a print, set temperatures, speed, fans and the light, and home or jog the axes.
 
 ## Requirements
 

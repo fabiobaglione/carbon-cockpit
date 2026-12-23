@@ -28,13 +28,13 @@ export function PrintControls(props: {
   };
   return (
     <>
-      <Stack direction="row" gap="2">
+      <div class="print-actions">
         <Show
           when={can("resume")}
           fallback={
             <Button
               variant="secondary"
-              size="md"
+              size="lg"
               leftIcon={<PauseIcon />}
               disabled={busy() || !can("pause")}
               onClick={() => void run("pause")}
@@ -45,7 +45,7 @@ export function PrintControls(props: {
         >
           <Button
             variant="primary"
-            size="md"
+            size="lg"
             leftIcon={<PlayIcon />}
             disabled={busy()}
             onClick={() => void run("resume")}
@@ -58,7 +58,7 @@ export function PrintControls(props: {
           <AlertDialog.Trigger
             as={Button}
             ghost
-            size="md"
+            size="lg"
             class="outline danger"
             leftIcon={<StopIcon />}
             disabled={!can("stop")}
@@ -89,7 +89,7 @@ export function PrintControls(props: {
             </AlertDialog.Content>
           </AlertDialog.Portal>
         </AlertDialog>
-      </Stack>
+      </div>
       <Show when={error()}>
         <Text tone="danger" role="alert" class="full-row">
           {error()}

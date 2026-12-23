@@ -241,21 +241,29 @@ body {
 
 .slots {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(8.5rem, 1fr));
-  gap: var(--cui-space-2);
-}
-.slots.detailed {
   grid-template-columns: repeat(auto-fit, minmax(min(28rem, 100%), 1fr));
+  gap: var(--cui-space-2);
 }
 
 .slot {
   gap: var(--cui-space-2);
 }
-.slots.detailed .slot {
+.slots .slot {
   padding: var(--cui-space-3);
 }
 .slot.in-use {
   box-shadow: inset 0 0 0 2px var(--cui-action-success-base);
+}
+
+.spools {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--cui-space-1-5);
+}
+@media (max-width: 560px) {
+  .spools {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .value {
@@ -332,23 +340,196 @@ body {
   gap: var(--cui-space-3);
 }
 
-.target {
-  /* Room for the Set button, so the tile keeps its height when it appears. */
-  min-height: var(--cui-control-height-md);
-  margin-top: var(--cui-space-1);
+.video {
+  position: relative;
+}
+.video .camera {
+  display: block;
+}
+.video-live,
+.video .video-full {
+  position: absolute;
+  right: var(--cui-space-3);
+}
+.video-live {
+  top: var(--cui-space-3);
+}
+.video .video-full {
+  bottom: var(--cui-space-3);
+}
+/* On a phone the video is small: the button must not hide the print. */
+@media (max-width: 560px) {
+  .video .video-full {
+    right: var(--cui-space-2);
+    bottom: var(--cui-space-2);
+    height: var(--cui-space-8);
+    min-height: 0;
+    padding: 0 var(--cui-space-2);
+    font-size: var(--cui-font-size-xs);
+  }
+}
+
+/* The dashboard: camera and filament beside the print, the settings below all three. */
+.layout.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  grid-template-areas:
+    "alerts alerts"
+    "camera print"
+    "filament print"
+    "settings settings";
+  align-content: start;
+  overflow-y: auto;
+  padding-bottom: var(--cui-space-8);
+}
+.hero > .views,
+.hero > .side,
+.hero > .views > .grid:not([hidden]) {
+  display: contents;
+}
+.alerts:not(:has(*)) {
+  display: none;
+}
+.hero .alerts {
+  grid-area: alerts;
+}
+.hero .camera-card {
+  grid-area: camera;
+}
+.hero .filament-card {
+  grid-area: filament;
+}
+.hero .print {
+  grid-area: print;
+}
+.hero .settings-card {
+  grid-area: settings;
+}
+@media (max-width: 960px) {
+  .layout.hero {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas:
+      "alerts"
+      "camera"
+      "print"
+      "filament"
+      "settings";
+  }
+}
+
+.print > *,
+.print-body {
+  height: 100%;
+}
+.print-body,
+.print-foot {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  gap: var(--cui-space-4);
+}
+.print-foot {
+  margin-top: auto;
+}
+.remaining {
+  font-size: calc(var(--cui-font-size-lg) * 3);
+  font-weight: 700;
+  line-height: 1.1;
+}
+.print-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: var(--cui-space-2);
 }
-.target > :first-child {
-  flex: 0 1 6rem;
+.speed {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cui-space-1);
+}
+.speed .choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.settings {
+  display: grid;
+  grid-template-columns: 1.2fr 1.2fr 0.8fr;
+  gap: var(--cui-space-8);
+}
+@media (max-width: 960px) {
+  .settings {
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--cui-space-4);
+  }
+}
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: var(--cui-space-2);
   min-width: 0;
 }
-/* The tile has the same surface as a filled input, so the field needs its own edge. */
+.section-header {
+  min-height: var(--cui-control-height-md);
+}
+.row {
+  display: flex;
+  align-items: center;
+  gap: var(--cui-space-3);
+  min-height: var(--cui-control-height-md);
+}
+
+/* Fans: name, track and value on one line. */
+.settings .cui-slider {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr) 2.75rem;
+  grid-template-areas: "label track value";
+  align-items: center;
+  gap: var(--cui-space-3);
+  min-height: var(--cui-control-height-md);
+}
+.settings .cui-slider-label {
+  grid-area: label;
+}
+.settings .cui-slider-track {
+  grid-area: track;
+}
+.settings .cui-slider-value-label {
+  grid-area: value;
+  text-align: right;
+}
+
+.temp {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--cui-space-3);
+  min-height: var(--cui-control-height-md);
+}
+.temp > :first-child {
+  display: flex;
+  flex-direction: column;
+}
+.target {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--cui-space-1-5);
+  min-width: 8rem;
+}
+.target .cui-textfield {
+  width: 4rem;
+}
+/* A target reads as text until it is pointed at or focused. */
 .target .cui-textfield-input {
-  background: var(--cui-surface-panel);
-  border-color: var(--cui-border-menu);
+  background: transparent;
+  border-color: transparent;
+  border-bottom-color: var(--cui-border-menu);
+  text-align: right;
   font-variant-numeric: tabular-nums;
+}
+.target .cui-textfield-input:hover,
+.target .cui-textfield-input:focus {
+  background: var(--cui-surface-input);
+  border-color: var(--cui-border-menu);
 }
 
 .move {
