@@ -7,7 +7,7 @@ pnpm install
 pnpm dev               # http://127.0.0.1:3000
 ```
 
-Set the printer IP with the **Settings** button. It is saved per user (`~/.config/carbon-cockpit/config.json` on Linux) and takes precedence over `PRINTER_IP`, which you can still set in `.env` (see `.env.example`).
+Set the printer IP with the **Settings** button, or with `PRINTER_IP` in `.env` (see `.env.example`).
 
 ![Carbon Cockpit dashboard (sample data)](docs/screenshot.png)
 
@@ -36,6 +36,21 @@ pnpm build
 pnpm start   # serves the UI and the server functions on PORT (default 3000)
 ```
 
+## Settings and hosting
+
+The app runs as a web server or as a desktop app. In both, the server or app process connects to the printer, so the printer IP is the one reachable from that machine.
+
+What you save in **Settings** goes to `config.json` on that machine (`~/.config/carbon-cockpit/` on Linux, under `XDG_CONFIG_HOME` if set; `~/Library/Application Support/` on macOS; `%APPDATA%` on Windows). A saved printer IP and mainboard ID win over `PRINTER_IP` and `PRINTER_MAINBOARD_ID`; saved domains are added to `ALLOWED_HOSTS`.
+
+**Web server.** `HOST` and `PORT` come from the environment only. To reach it from other devices set `HOST=0.0.0.0`.
+
+- There is no login: put your own protection in front (a VPN, or a proxy with authentication).
+- A server outside your home network needs a route to the printer, such as a VPN. Set the mainboard ID if discovery does not get through.
+- Behind a proxy, pass the original `Host` header and list your domain in `ALLOWED_HOSTS`. The app must be at the root of its domain, not under a path. HTTP/2 avoids the browser's limit of about 6 connections, as each open camera holds one.
+- In a container, mount a volume on the config folder, or saved settings are lost with it.
+
+**Desktop app.** **Settings → Share on my network** serves the app to other devices on a port you choose (3000 by default) and shows the address. Anyone on that network can control the printer. Sharing stops when you quit the app.
+
 ## Desktop app (Linux, macOS, Windows)
 
 Download the installer for your system from the [releases](https://github.com/fabiobaglione/carbon-cockpit/releases): the `.dmg` for macOS (Apple silicon or Intel), the `-Setup.zip` for Windows, the AppImage for Linux. The macOS and Windows builds are not signed, so Gatekeeper and SmartScreen warn on the first launch. To build one yourself, run `sh desktop/build-installer.sh` on that OS (needs Bun); the result lands in `release/assets`.
@@ -55,6 +70,8 @@ Running it needs x86_64, glibc 2.38 or newer (Ubuntu 24.04, Debian 13) and `webk
 The server has no authentication, so anyone who can open the app can control the printer, including heating it and moving its axes: keep it on a trusted network (it binds to `127.0.0.1` by default).
 
 Changes (such as saving the printer IP) are accepted only from the app's own page, opened by IP address or as `localhost`, to keep other websites out. To use a domain, open the app by IP address and add it with **Settings → Whitelist an IP or domain**, or list it in `ALLOWED_HOSTS`, comma-separated (`ALLOWED_HOSTS=nas.lan,printer.home`).
+
+The browser only talks to the app, which relays the camera at `/video`: only the server needs to reach the printer.
 
 This is an independent project, not affiliated with or endorsed by Elegoo.
 

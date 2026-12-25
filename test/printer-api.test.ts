@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { NoPrinter, type Printer } from "../src/server/printer.ts";
 import { printerApi } from "../src/server/printer-api.ts";
 
@@ -35,8 +35,24 @@ describe("printer api", () => {
     expect(api.messages()).toHaveLength(1);
   });
 
-  it("adds a scheme to the camera url", async () => {
-    expect((await printerApi(stub([])).video()).VideoUrl).toBe("http://192.168.1.5:3031/video");
+  it("relays the camera of the configured printer", async () => {
+    const fetch = vi.fn(
+      async (_url: URL, _init?: RequestInit) =>
+        new Response("frame", { headers: { "content-type": "multipart/x-mixed-replace" } }),
+    );
+    vi.stubGlobal("fetch", fetch);
+    const camera: Printer = {
+      ...stub([]),
+      // Whatever host the reply names, the server must only call the printer.
+      request: async () => ({ Ack: 0, VideoUrl: "evil.example:3031/video" }),
+    };
+    const { signal } = new AbortController();
+    const response = await printerApi(camera).video(signal);
+    expect(String(fetch.mock.calls[0]![0])).toBe("http://192.168.1.5:3031/video");
+    expect(fetch.mock.calls[0]![1]).toMatchObject({ signal });
+    expect(response.headers.get("content-type")).toBe("multipart/x-mixed-replace");
+    expect(await response.text()).toBe("frame");
+    vi.unstubAllGlobals();
   });
 
   it("rejects the camera while the printer is offline", async () => {

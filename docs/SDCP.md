@@ -69,7 +69,7 @@ The FDM fields are `TempOfNozzle`, `TempTargetNozzle`, `TempOfHotbed`, `TempTarg
 
 - Status carries extra fields: `PrintInfo.Progress` (percent), `PrintInfo.PrintSpeedPct`, `LightStatus.RgbLight`, `AmsConnectStatus`, `PlatFormType`, `TimeLapseStatus`. `PrintInfo.Status` is 13 while printing. `CurrentTicks` and `TotalTicks` are **seconds**.
 - Attributes: `MaximumVideoStreamAllowed` is 4, `SupportFileType` is `gcode`, and `DevicesStatus` has `SgStatus` and the X, Y and Z motors.
-- Command 386 replies `VideoUrl` **without a scheme** (`192.168.1.130:3031/video`). Prefix `http://`; the stream is `multipart/x-mixed-replace` MJPEG.
+- Command 386 replies `VideoUrl` **without a scheme** (`192.168.1.130:3031/video`). Prefix `http://`; the stream is `multipart/x-mixed-replace` MJPEG. The app relays it at `/video`.
 - Command 258 (file list) makes the printer **close the WebSocket** for every path tried (`/local`, `/local/`, `/usb`, `/usb/`, `/`, `local`); an empty `Url` returns `Ack: -1`. Commands 320 gets no reply, and 321 closes the connection. Right after those probes the printer stopped answering on ports 3030, 3031 and UDP 3000 (it still answered ping), so these commands probably crash its SDCP service on this firmware (a later reboot supports this). Do not send them while a print is running; the app does not expose them.
 
 ## Not covered

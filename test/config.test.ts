@@ -5,6 +5,12 @@ import { afterEach, describe, expect, it } from "vitest";
 import {
   configFile,
   loadAllowedHosts,
+  loadMainboardId,
+  loadSharing,
+  parseMainboardId,
+  parsePort,
+  saveMainboardId,
+  saveSharing,
   loadPrinterIp,
   parseAddress,
   parseHosts,
@@ -47,6 +53,23 @@ describe("config", () => {
     savePrinterIp("192.168.1.131", path);
     expect(loadPrinterIp(path)).toBe("192.168.1.131");
     expect(loadAllowedHosts(path)).toEqual(["nas.lan"]);
+  });
+
+  it("saves the mainboard id and tells an empty one from none", () => {
+    const path = tempFile();
+    expect(loadMainboardId(path)).toBeNull();
+    saveMainboardId("", path);
+    expect(loadMainboardId(path)).toBe("");
+    expect(parseMainboardId(" 0a1B-2 ")).toBe("0a1B-2");
+    expect(parseMainboardId("a/b")).toBeNull();
+  });
+
+  it("does not share until told to", () => {
+    const path = tempFile();
+    expect(loadSharing(path)).toEqual({ share: false, port: 3000 });
+    saveSharing({ share: true, port: 8080 }, path);
+    expect(loadSharing(path)).toEqual({ share: true, port: 8080 });
+    expect([80, 1024.5, 70000, "3000"].map(parsePort)).toEqual([null, null, null, null]);
   });
 
   it("parses a whitelist", () => {

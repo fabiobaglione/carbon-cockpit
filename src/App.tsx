@@ -20,7 +20,7 @@ import type { JSX } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import "./index.css";
 import { unwrap } from "./unwrap.ts";
-import { getCanvas, getMessages, getPrinter, getVideo, saveSettings } from "./api.ts";
+import { getCanvas, getMessages, getPrinter, saveSettings } from "./api.ts";
 import { type Canvas, type LogEntry, type PrinterSnapshot } from "./types";
 import { PrintControls } from "./PrintControls";
 import {
@@ -233,24 +233,45 @@ const VIEW_NAMES: Record<View, string> = {
 
 function Settings(props: {
   open: boolean;
-  ip: string;
-  allowedHosts: string[];
+  printer: PrinterSnapshot | null;
   onClose: () => void;
   onSaved: () => void;
 }) {
-  // Null until the user types, so the field starts from the current address.
+  // Null until the user types, so each field starts from the current value.
   const [draft, setDraft] = createSignal<string | null>(null);
+  const [boardId, setBoardId] = createSignal<string | null>(null);
   const [whitelist, setWhitelist] = createSignal<boolean | null>(null);
   const [hosts, setHosts] = createSignal<string | null>(null);
-  const whitelisting = () => whitelist() ?? props.allowedHosts.length > 0;
-  const hostList = () => hosts() ?? props.allowedHosts.join(", ");
+  const [share, setShare] = createSignal<boolean | null>(null);
+  const [port, setPort] = createSignal<string | null>(null);
+  const ip = () => props.printer?.ip ?? "";
+  const desktop = () => props.printer?.desktop;
+  const allowedHosts = () => props.printer?.allowedHosts ?? [];
+  const whitelisting = () => whitelist() ?? allowedHosts().length > 0;
+  const hostList = () => hosts() ?? allowedHosts().join(", ");
+  const sharing = () => share() ?? desktop()?.share ?? false;
+  const portText = () => port() ?? String(desktop()?.port ?? "");
+  // A mainboard id belongs to one printer: a new address drops it unless it was typed too.
+  const mainboardId = () =>
+    boardId() ??
+    ((draft() ?? ip()).trim() === ip() ? (props.printer?.mainboardIdSetting ?? "") : "");
   const [error, setError] = createSignal("");
   const [saving, setSaving] = createSignal(false);
-  const close = () => {
+  const edit = (set: () => void) => {
+    set();
+    setError("");
+  };
+  const reset = () => {
     setDraft(null);
+    setBoardId(null);
     setWhitelist(null);
     setHosts(null);
+    setShare(null);
+    setPort(null);
     setError("");
+  };
+  const close = () => {
+    reset();
     props.onClose();
   };
   const save = async (event: SubmitEvent) => {
@@ -258,9 +279,20 @@ function Settings(props: {
     if (saving()) return;
     setSaving(true);
     setError("");
+    // Stay open after sharing starts, to show the address.
+    const started = sharing() && (!desktop()?.share || portText() !== String(desktop()?.port));
     try {
-      await unwrap(saveSettings(draft() ?? props.ip, whitelisting() ? hostList() : ""));
-      close();
+      await unwrap(
+        saveSettings({
+          ip: (draft() ?? ip()).trim(),
+          mainboardId: mainboardId(),
+          allowedHosts: whitelisting() ? hostList() : "",
+          // Left out, not undefined: the arguments are sent as JSON.
+          ...(desktop() && { sharing: { share: sharing(), port: Number(portText()) } }),
+        }),
+      );
+      if (started) reset();
+      else close();
       props.onSaved();
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -277,35 +309,70 @@ function Settings(props: {
             placeholder="192.168.1.50"
             autocomplete="off"
             spellcheck={false}
-            value={draft() ?? props.ip}
-            onChange={(value) => {
-              setDraft(value);
-              setError("");
-            }}
+            value={draft() ?? ip()}
+            onChange={(value) => edit(() => setDraft(value))}
           />
           <Stack gap="3" style={{ "margin-top": "var(--cui-space-4)" }}>
-            <Checkbox
-              label="Whitelist an IP or domain"
-              description="Allow changes when the app is opened from these addresses. Other IPs and localhost are always allowed."
-              checked={whitelisting()}
-              onChange={(value) => {
-                setWhitelist(value);
-                setError("");
-              }}
+            <TextField
+              label="Printer mainboard ID (optional)"
+              description="Only if the printer is not found, for example over a VPN."
+              autocomplete="off"
+              spellcheck={false}
+              value={mainboardId()}
+              onChange={(value) => edit(() => setBoardId(value))}
             />
-            <Show when={whitelisting()}>
-              <TextField
-                label="IP addresses or domains"
-                placeholder="nas.lan, printer.home"
-                description="Separate several with commas."
-                autocomplete="off"
-                spellcheck={false}
-                value={hostList()}
-                onChange={(value) => {
-                  setHosts(value);
-                  setError("");
-                }}
+            <Show when={desktop()}>
+              {(d) => (
+                <>
+                  <Checkbox
+                    label="Share on my network"
+                    description="Open this app from other devices. Anyone on your network can then control the printer: there is no password."
+                    checked={sharing()}
+                    onChange={(value) => edit(() => setShare(value))}
+                  />
+                  <Show when={sharing()}>
+                    <TextField
+                      label="Port"
+                      inputmode="numeric"
+                      autocomplete="off"
+                      value={portText()}
+                      onChange={(value) => edit(() => setPort(value))}
+                    />
+                    <Show when={d().error}>
+                      <Text tone="danger">{d().error}</Text>
+                    </Show>
+                    <Show
+                      when={d().share && !d().error}
+                      fallback={<Text tone="muted">Save to start sharing.</Text>}
+                    >
+                      <Text>
+                        Open from other devices:{" "}
+                        {d().addresses.join(" or ") || "no network connection"}
+                      </Text>
+                    </Show>
+                  </Show>
+                </>
+              )}
+            </Show>
+            {/* The app's own window needs no whitelist: it matters once others can open it. */}
+            <Show when={!desktop() || sharing()}>
+              <Checkbox
+                label="Whitelist an IP or domain"
+                description="Allow changes when the app is opened from these addresses. Other IPs and localhost are always allowed."
+                checked={whitelisting()}
+                onChange={(value) => edit(() => setWhitelist(value))}
               />
+              <Show when={whitelisting()}>
+                <TextField
+                  label="IP addresses or domains"
+                  placeholder="nas.lan, printer.home"
+                  description="Separate several with commas."
+                  autocomplete="off"
+                  spellcheck={false}
+                  value={hostList()}
+                  onChange={(value) => edit(() => setHosts(value))}
+                />
+              </Show>
             </Show>
             <Show when={error()}>
               <Text tone="danger" role="alert">
@@ -337,7 +404,9 @@ export default function App() {
   const link = createMemo(() => (printer()?.connected ? printer()!.ip : null));
   let camera: HTMLImageElement | undefined;
   const canvas = createProbe(link, () => unwrap(getCanvas()));
-  const video = createProbe(link, () => unwrap(getVideo()));
+  // A new address for every connection, so the browser never shows a stale stream.
+  const feed = createMemo(() => (link() ? `/video?t=${Date.now()}` : ""));
+  const [failedFeed, setFailedFeed] = createSignal("");
 
   onSettled(() => {
     const read = () => setView(VIEWS.find((v) => `#${v}` === location.hash) ?? "dashboard");
@@ -465,8 +534,7 @@ export default function App() {
 
       <Settings
         open={showSettings()}
-        ip={printer()?.ip ?? ""}
-        allowedHosts={printer()?.allowedHosts ?? []}
+        printer={printer()}
         onClose={() => setShowSettings(false)}
         onSaved={() => {
           setMessages([]);
@@ -686,33 +754,31 @@ export default function App() {
             <IslandContent>
               <Stack gap="2">
                 <Show when={link()} fallback={<Text tone="muted">Printer not connected.</Text>}>
-                  <Probed state={video()}>
-                    {(v) =>
-                      v.VideoUrl ? (
-                        <div class="video">
-                          <img
-                            ref={(el) => (camera = el)}
-                            class="camera"
-                            src={v.VideoUrl}
-                            alt="Live camera feed"
-                          />
-                          <span class="video-live">
-                            <Badge tone="danger">Live</Badge>
-                          </span>
-                          <Button
-                            variant="secondary"
-                            size="sm"
-                            class="video-full"
-                            onClick={() => void camera?.requestFullscreen()}
-                          >
-                            Fullscreen
-                          </Button>
-                        </div>
-                      ) : (
-                        <Text tone="muted">No camera feed.</Text>
-                      )
-                    }
-                  </Probed>
+                  <Show
+                    when={failedFeed() !== feed()}
+                    fallback={<Text tone="muted">No camera feed.</Text>}
+                  >
+                    <div class="video">
+                      <img
+                        ref={(el) => (camera = el)}
+                        class="camera"
+                        src={feed()}
+                        alt="Live camera feed"
+                        onError={() => setFailedFeed(feed())}
+                      />
+                      <span class="video-live">
+                        <Badge tone="danger">Live</Badge>
+                      </span>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        class="video-full"
+                        onClick={() => void camera?.requestFullscreen()}
+                      >
+                        Fullscreen
+                      </Button>
+                    </div>
+                  </Show>
                 </Show>
                 <Show when={!hero() && printer()}>
                   <DataList>
