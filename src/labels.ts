@@ -9,6 +9,7 @@ export const MACHINE_STATUS = [
   "Unknown (7)",
   "File checking",
   "Homing",
+  "Loading or unloading filament", // unloading observed on the Centauri Carbon (10)
 ];
 
 // From the SDCP spec. The Centauri may report other values: the UI shows unknown ones as numbers.
