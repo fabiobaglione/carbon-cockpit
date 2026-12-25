@@ -8,7 +8,11 @@ export default defineConfig(({ command }) => {
   return {
     plugins: [
       solid({
-        start: { serverSetup: "./src/server-setup.ts", nodeServer: true },
+        start: {
+          serverSetup: "./src/server-setup.ts",
+          middleware: "./src/middleware.ts",
+          nodeServer: true,
+        },
         serverFunctions: true,
       }),
     ],

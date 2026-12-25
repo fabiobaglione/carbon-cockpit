@@ -41,7 +41,33 @@ export function parseHosts(input: unknown): string[] {
   return [...new Set(hosts)];
 }
 
-function read(path: string): { printerIp?: unknown; allowedHosts?: unknown } {
+/** A mainboard id, trimmed; "" asks for discovery, null is not an id. */
+export function parseMainboardId(input: unknown): string | null {
+  if (typeof input !== "string") return null;
+  const value = input.trim();
+  return /^[\w-]{0,64}$/.test(value) ? value : null;
+}
+
+export const DEFAULT_PORT = 3000;
+
+/** The port to share on; null when it is not one an unprivileged app can open. */
+export function parsePort(input: unknown): number | null {
+  return typeof input === "number" && Number.isInteger(input) && input >= 1024 && input <= 65535
+    ? input
+    : null;
+}
+
+export type Sharing = { share: boolean; port: number };
+
+type Saved = {
+  printerIp?: unknown;
+  mainboardId?: unknown;
+  allowedHosts?: unknown;
+  share?: unknown;
+  port?: unknown;
+};
+
+function read(path: string): Saved {
   try {
     return JSON.parse(readFileSync(path, "utf8")) ?? {};
   } catch {
@@ -72,4 +98,23 @@ export function loadAllowedHosts(path = configFile()): string[] {
 
 export function saveAllowedHosts(hosts: string[], path = configFile()) {
   save(path, { allowedHosts: hosts });
+}
+
+/** Null when none was ever saved: then PRINTER_MAINBOARD_ID may apply. */
+export function loadMainboardId(path = configFile()): string | null {
+  return parseMainboardId(read(path).mainboardId);
+}
+
+export function saveMainboardId(mainboardId: string, path = configFile()) {
+  save(path, { mainboardId });
+}
+
+/** Whether the desktop app serves its web UI to the network, and on which port. */
+export function loadSharing(path = configFile()): Sharing {
+  const { share, port } = read(path);
+  return { share: share === true, port: parsePort(port) ?? DEFAULT_PORT };
+}
+
+export function saveSharing({ share, port }: Sharing, path = configFile()) {
+  save(path, { share, port });
 }

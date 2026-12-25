@@ -44,6 +44,18 @@ export type PrinterSnapshot = {
   actions: Action[];
   /** Addresses whitelisted in the settings to change things. */
   allowedHosts: string[];
+  /** The configured mainboard id; "" when it is discovered. */
+  mainboardIdSetting: string;
+  /** Network sharing, only in the desktop app's own window. */
+  desktop?: { share: boolean; port: number; addresses: string[]; error: string };
+};
+
+export type Settings = {
+  ip: string;
+  mainboardId: string;
+  /** Comma-separated. */
+  allowedHosts: string;
+  sharing?: { share: boolean; port: number };
 };
 
 export type LogEntry = { at: number; dir: "in" | "out"; message: unknown };
@@ -66,5 +78,3 @@ export type Canvas = {
 };
 
 export type Failure = { error: string };
-
-export type Video = { VideoUrl?: string; Ack?: number };

@@ -114,12 +114,31 @@ export function printerApi(printer: Printer) {
     /** Raw SDCP traffic in both directions, to compare the printer with docs/SDCP.md. */
     messages: () => printer.messages(),
 
-    /** Asks the printer to start its camera stream and returns the MJPEG URL. */
-    async video() {
-      // The printer replies with a bare "ip:3031/video"; the browser needs a scheme.
+    /**
+     * Starts the printer's camera and relays its MJPEG stream, so the browser never needs to
+     * reach the printer. `signal` aborts when the viewer leaves, which closes the camera connection.
+     */
+    async video(signal?: AbortSignal) {
       const res = (await printer.request(Cmd.VideoStream, { Enable: 1 })) as { VideoUrl?: string };
-      const url = res.VideoUrl;
-      return url && !/^https?:\/\//.test(url) ? { ...res, VideoUrl: `http://${url}` } : res;
+      const { ip } = printer.snapshot();
+      if (!res.VideoUrl || !ip) throw new Error("the printer has no camera feed");
+      // The printer replies with a bare "ip:3031/video". Only the port and path are taken from
+      // it: the server fetches from the configured printer and nowhere else.
+      const url = new URL(`http://${res.VideoUrl.replace(/^https?:\/\//, "")}`);
+      url.hostname = ip;
+      const camera = await fetch(url, { signal, redirect: "error" });
+      if (!camera.ok) {
+        await camera.body?.cancel();
+        throw new Error(`the printer camera answered ${camera.status}`);
+      }
+      return new Response(camera.body, {
+        headers: {
+          "content-type": camera.headers.get("content-type") ?? "application/octet-stream",
+          "cache-control": "no-store",
+          // nginx would otherwise buffer the endless response.
+          "x-accel-buffering": "no",
+        },
+      });
     },
 
     /** CANVAS trays, on demand only: Cmd 324 is unverified on our firmware, so it is never polled. */

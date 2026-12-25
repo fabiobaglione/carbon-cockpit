@@ -3,14 +3,15 @@
 // A thrown error reaches the browser without its message in production, so the printer
 // commands that can fail (the printer is offline, or does not answer) return it instead.
 import { getRequestEvent } from "@solidjs/web";
-import { api, setPrinterIp as applyPrinterIp } from "./server/instance.ts";
+import { api, printerConfig, setPrinter } from "./server/instance.ts";
+import { fromWindow, setSharing, sharingStatus } from "./server/desktop.ts";
 import { loadAllowedHosts, parseHosts, saveAllowedHosts } from "./server/config.ts";
 import { originRefusal } from "./server/origin.ts";
 import type { Action } from "./server/commands.ts";
 import type { Targets } from "./heat.ts";
 import type { Move } from "./motion.ts";
 import type { Tuning } from "./tuning.ts";
-import type { Canvas, Failure, LogEntry, PrinterSnapshot, Video } from "./types.ts";
+import type { Canvas, Failure, LogEntry, PrinterSnapshot, Settings } from "./types.ts";
 
 const failure = (e: unknown): Failure => ({ error: e instanceof Error ? e.message : String(e) });
 
@@ -26,14 +27,23 @@ async function command<T>(run: () => T | Promise<T>): Promise<T | Failure> {
 }
 
 export async function getPrinter() {
-  return { ...api().snapshot(), allowedHosts: loadAllowedHosts() } as PrinterSnapshot;
+  return {
+    ...api().snapshot(),
+    allowedHosts: loadAllowedHosts(),
+    mainboardIdSetting: printerConfig().mainboardId,
+    desktop: fromWindow(getRequestEvent()?.request) ? sharingStatus() : undefined,
+  } as PrinterSnapshot;
 }
 
-export async function saveSettings(ip: string, allowedHosts: string): Promise<null | Failure> {
-  return command(() => {
-    const hosts = parseHosts(allowedHosts);
-    // Only a new address replaces the connection. No printer yet and none typed is fine.
-    if (ip !== (api().snapshot().ip ?? "")) applyPrinterIp(ip);
+export async function saveSettings(settings: Settings): Promise<null | Failure> {
+  return command(async () => {
+    const hosts = parseHosts(settings.allowedHosts);
+    if (settings.sharing) {
+      if (!fromWindow(getRequestEvent()?.request))
+        throw new Error("sharing can only be changed in the desktop app's window");
+      await setSharing(settings.sharing);
+    }
+    setPrinter(settings.ip, settings.mainboardId);
     saveAllowedHosts(hosts);
     return null;
   });
@@ -74,14 +84,6 @@ export async function getMessages() {
 export async function getCanvas(): Promise<Canvas | Failure> {
   try {
     return (await api().canvas()) as Canvas;
-  } catch (e) {
-    return failure(e);
-  }
-}
-
-export async function getVideo(): Promise<Video | Failure> {
-  try {
-    return (await api().video()) as Video;
   } catch (e) {
     return failure(e);
   }
