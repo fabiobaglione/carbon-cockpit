@@ -124,8 +124,20 @@ async function fileCheck(printer: Printer, delayMs: number) {
   }
 }
 
-/** Uploads the file and starts it, if the printer is idle. */
-export async function printFile(
+let sending = false;
+
+/** Uploads the file and starts it, if the printer is idle. One file at a time. */
+export async function printFile(...args: Parameters<typeof send>) {
+  if (sending) throw new Error("another file is being sent to the printer");
+  sending = true;
+  try {
+    await send(...args);
+  } finally {
+    sending = false;
+  }
+}
+
+async function send(
   printer: Printer,
   job: PrintJob,
   report: Report,

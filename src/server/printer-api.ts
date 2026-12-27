@@ -3,6 +3,7 @@ import { AXES, HOME_AXES, JOG_STEPS, MAX_STEP_TO_NOZZLE } from "../motion.ts";
 import type { Status } from "../types.ts";
 import { FANS, SPEED_PRESETS } from "../tuning.ts";
 import { allowedActions, runAction, type Action } from "./commands.ts";
+import { loadTray } from "./load.ts";
 import { Cmd, discover, type Printer } from "./printer.ts";
 import { printFile, type PrintJob, type Report } from "./upload.ts";
 
@@ -111,6 +112,9 @@ export function printerApi(printer: Printer) {
       await runAction(printer, action, data);
       void printer.request(Cmd.RefreshStatus).catch(() => {});
     },
+
+    /** Feed a CANVAS tray to the nozzle. */
+    loadTray: (input: unknown) => loadTray(printer, input),
 
     /** Raw SDCP traffic in both directions, to compare the printer with docs/SDCP.md. */
     messages: () => printer.messages(),

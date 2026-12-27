@@ -165,7 +165,22 @@ Quirk: in the responses to Orca's requests, the echoed `RequestID` has a stray `
 - A chamber temperature target (the CC1 has no chamber heater)
 - Running a bed mesh calibration on its own (only as `Calibration_switch` on a print start)
 - Excluding objects from a running print
-- CANVAS load/unload or editing a slot's filament (only reading trays with 324 and mapping them with `slot_map`)
+- A CANVAS load or unload command (loading works through a print file, see [Loading a CANVAS tray](#loading-a-canvas-tray)), or editing a slot's filament
+
+Tried on 2026-12-27 with the printer idle (stock firmware, V1.4.49 when last recorded): `1024` (load filament) and `1025` (unload), each sent once with `Data: {}`. Neither got a response, the reported status and nozzle target did not change, and the printer kept answering. The numbers come from [pycentauri's notes](https://github.com/bjan/pycentauri/blob/main/docs/PROTOCOL.md), which list them as commented out in Elegoo's SDK and warn that unrecognised commands sent in quick succession crash the printer's control service and any running print. The printer's own web page offers no filament controls either.
+
+## Loading a CANVAS tray
+
+Upload and start a G-code file with `slot_map` mapping `T0` to the tray. The file homes, heats and runs `M6211 A1 L200 T0 Q<temp> R<temp> S<temp>` then `T0`, as Elegoo's slicer profile does (`src/server/load.ts`).
+
+Run twice on our printer on 2026-12-27 (V1.4.49), at 230 °C, judged from the reported state:
+
+- Nothing loaded to slot 3: `active_tray_id` went from -1 to 2, in about 3 minutes.
+- Slot 3 to slot 2: `active_tray_id` went 2, -1, 1, so it unloaded and loaded, in about 6 minutes. `PrintInfo.Status` showed 6 (paused) for about 16 s; the cause is unknown.
+
+The app uses at least 250 °C, as the touchscreen does, even for PLA and TPU; loading at 250 °C has not been run from the app yet.
+
+Unloading without loading another tray is still not possible.
 
 ## Plan
 

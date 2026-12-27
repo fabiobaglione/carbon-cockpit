@@ -78,6 +78,16 @@ export async function movePrinter(move: Move): Promise<null | Failure> {
   });
 }
 
+export async function loadFilament(tray: {
+  canvas_id: number;
+  tray_id: number;
+}): Promise<null | Failure> {
+  return command(async () => {
+    await api().loadTray(tray);
+    return null;
+  });
+}
+
 export async function getMessages() {
   return api().messages() as LogEntry[];
 }
