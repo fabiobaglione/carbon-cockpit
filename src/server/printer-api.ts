@@ -4,6 +4,7 @@ import type { Status } from "../types.ts";
 import { FANS, SPEED_PRESETS } from "../tuning.ts";
 import { allowedActions, runAction, type Action } from "./commands.ts";
 import { Cmd, discover, type Printer } from "./printer.ts";
+import { printFile, type PrintJob, type Report } from "./upload.ts";
 
 const PRINT_ACTIONS = ["pause", "resume", "stop"] as const;
 
@@ -113,6 +114,13 @@ export function printerApi(printer: Printer) {
 
     /** Raw SDCP traffic in both directions, to compare the printer with docs/SDCP.md. */
     messages: () => printer.messages(),
+
+    /** The printer's error and notice messages. */
+    errors: () => printer.errors(),
+
+    /** Upload a G-code file and start printing it. */
+    printFile: (job: PrintJob, report: Report, signal?: AbortSignal) =>
+      printFile(printer, job, report, signal),
 
     /**
      * Starts the printer's camera and relays its MJPEG stream, so the browser never needs to

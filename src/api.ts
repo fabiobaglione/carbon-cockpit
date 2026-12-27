@@ -8,6 +8,7 @@ import { fromWindow, setSharing, sharingStatus } from "./server/desktop.ts";
 import { loadAllowedHosts, parseHosts, saveAllowedHosts } from "./server/config.ts";
 import { originRefusal } from "./server/origin.ts";
 import type { Action } from "./server/commands.ts";
+import type { Discovered } from "./server/printer.ts";
 import type { Targets } from "./heat.ts";
 import type { Move } from "./motion.ts";
 import type { Tuning } from "./tuning.ts";
@@ -79,6 +80,15 @@ export async function movePrinter(move: Move): Promise<null | Failure> {
 
 export async function getMessages() {
   return api().messages() as LogEntry[];
+}
+
+export async function getErrors() {
+  return api().errors() as LogEntry[];
+}
+
+/** Printers that answer on the server's network. It sends a broadcast, so it is checked like a change. */
+export async function findPrinters(): Promise<Discovered[] | Failure> {
+  return command(() => api().discover());
 }
 
 export async function getCanvas(): Promise<Canvas | Failure> {

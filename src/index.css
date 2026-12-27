@@ -320,6 +320,11 @@ body {
   width: 12.5rem;
 }
 
+.tray-select {
+  flex: 1 1 14rem;
+  min-width: 0;
+}
+
 .switch-row > * {
   display: flex;
   flex: 1 1 auto;

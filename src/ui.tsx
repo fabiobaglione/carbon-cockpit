@@ -57,6 +57,18 @@ export function Section(props: { title: string; action?: JSX.Element; children?:
   );
 }
 
+/** A filament color. */
+export function Dot(props: { color?: string; large?: boolean }) {
+  return (
+    <span
+      class={props.large ? "dot large" : "dot"}
+      style={{ background: props.color || "transparent" }}
+      role="img"
+      aria-label={props.color || "no color"}
+    />
+  );
+}
+
 /** Pre-formatted text on an inset island. */
 export function Raw(props: { children?: JSX.Element }) {
   return (

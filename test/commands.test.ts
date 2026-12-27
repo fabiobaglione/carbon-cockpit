@@ -94,6 +94,7 @@ describe("runAction", () => {
     snapshot: () => state,
     request: async (cmd) => (sent.push(cmd), { Ack: 0 }),
     messages: () => [],
+    errors: () => [],
     start() {},
     stop() {},
   });

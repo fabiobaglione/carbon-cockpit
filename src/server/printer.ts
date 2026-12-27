@@ -5,6 +5,7 @@ import { randomUUID } from "node:crypto";
 const WS_PORT = 3030;
 const DISCOVERY_PORT = 3000;
 const LOG_LIMIT = 200;
+const ERROR_LIMIT = 50;
 
 /**
  * Read-only commands. File list (258) and history (320, 321) are left out on purpose:
@@ -73,6 +74,8 @@ export interface Printer {
   request(cmd: number, data?: Record<string, unknown>, timeoutMs?: number): Promise<unknown>;
   /** The most recent raw messages in both directions, oldest first. */
   messages(): LogEntry[];
+  /** `sdcp/error` and `sdcp/notice` messages, oldest first. Kept apart, so status traffic cannot push them out. */
+  errors(): LogEntry[];
   start(): void;
   stop(): void;
 }
@@ -95,6 +98,7 @@ export class SdcpPrinter implements Printer {
   #statusAt: number | null = null;
   #attributes: unknown = null;
   #log: LogEntry[] = [];
+  #errors: LogEntry[] = [];
   #pending = new Map<string, Pending>();
 
   constructor(ip: string, mainboardId?: string) {
@@ -116,6 +120,10 @@ export class SdcpPrinter implements Printer {
 
   messages() {
     return [...this.#log];
+  }
+
+  errors() {
+    return [...this.#errors];
   }
 
   start() {
@@ -212,6 +220,10 @@ export class SdcpPrinter implements Printer {
       return;
     }
     this.#record("in", msg);
+    if (/^sdcp\/(error|notice)\//.test(msg.Topic ?? "")) {
+      this.#errors.push({ at: Date.now(), dir: "in", message: msg });
+      if (this.#errors.length > ERROR_LIMIT) this.#errors.shift();
+    }
     if (msg.Status) {
       this.#status = msg.Status;
       this.#statusAt = Date.now();
@@ -291,6 +303,9 @@ export class NoPrinter implements Printer {
     return Promise.reject(new Error("printer not connected"));
   }
   messages(): LogEntry[] {
+    return [];
+  }
+  errors(): LogEntry[] {
     return [];
   }
   start() {}

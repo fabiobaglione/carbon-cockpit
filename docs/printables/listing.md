@@ -22,11 +22,14 @@ Carbon Cockpit puts your Elegoo Centauri Carbon on one screen: the print, the ca
 **Features**
 
 - Print progress, layer, time left, finish time and camera
+- Upload a G-code file and start it, with bed leveling, timelapse and build plate options
+- Choose the CANVAS tray for each filament of a print
 - Pause, resume, stop and the four speed modes
 - Nozzle and bed temperature, three fans, chamber light
 - Homing and jogging in 0.1 to 50 mm steps
 - Material, color and temperature range of each CANVAS slot
-- Log of the raw printer messages
+- Printer details, printer errors and a log of the raw messages
+- Find the printer on your network
 
 **Install**
 
@@ -35,11 +38,11 @@ Download it from the website for Linux, macOS or Windows, open Settings and ente
 **Limits**
 
 - Centauri Carbon only, developed against firmware V1.4.49. The Centauri Carbon 2 is not supported.
-- It does not slice, upload files or start prints.
-- There is no password. Anyone who can open the app can heat the printer and move it, so keep it on a trusted network.
+- It does not slice: it prints `.gcode` files you sliced elsewhere.
+- There is no password. Anyone who can open the app can heat the printer, move it and start prints, so keep it on a trusted network.
 - The macOS and Windows builds are not signed, so the system warns on the first launch.
 - On firmware V1.4.49 homing can stop and wait for a nozzle temperature. The app shows a button to continue.
-- CANVAS slots are read only and based on community protocol notes. Tell me if a slot shows up wrong.
+- CANVAS support is based on community protocol notes. Watch the first multi-color print and tell me if a slot is wrong.
 
 Source (MIT): https://github.com/fabiobaglione/carbon-cockpit
 

@@ -71,7 +71,7 @@ export type CanvasTray = {
   max_nozzle_temp?: number;
 };
 export type Canvas = {
-  canvas_list?: Array<{ connected?: number; tray_list?: CanvasTray[] }>;
+  canvas_list?: Array<{ canvas_id?: number; connected?: number; tray_list?: CanvasTray[] }>;
   active_canvas_id?: number;
   active_tray_id?: number;
   auto_refill?: number;
