@@ -427,7 +427,7 @@ function Settings(props: {
             <Show when={!desktop() || sharing()}>
               <Checkbox
                 label="Whitelist an IP or domain"
-                description="Allow changes when the app is opened from these addresses. Other IPs and localhost are always allowed."
+                description="The app only opens at these names. IP addresses and localhost are always allowed."
                 checked={whitelisting()}
                 onChange={(value) => edit(() => setWhitelist(value))}
               />
