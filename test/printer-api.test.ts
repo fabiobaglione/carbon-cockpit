@@ -229,6 +229,7 @@ describe("printer api", () => {
       "tune",
       "heat",
       "move",
+      "loadTray",
       "messages",
       "errors",
       "printFile",

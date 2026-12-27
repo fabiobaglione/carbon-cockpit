@@ -11,7 +11,7 @@ Set the printer IP with the **Settings** button (**Find my printer** searches th
 
 ![Carbon Cockpit dashboard (sample data)](docs/screenshot.png)
 
-The dashboard puts the camera beside the time left and the print controls, with the CANVAS slots under it and temperatures, fans and lights below. The **Print** page uploads a `.gcode` file and starts it, with bed leveling, timelapse, build plate and, with a CANVAS, the tray for each filament. **Debug** shows the printer's details, its errors and a message log. The app can also pause, resume and stop a print, set temperatures, speed, fans and the light, and home or jog the axes.
+The dashboard puts the camera beside the time left and the print controls, with the CANVAS slots under it and temperatures, fans and lights below. The **Print** page uploads a `.gcode` file and starts it, with bed leveling, timelapse, build plate and, with a CANVAS, the tray for each filament. **Debug** shows the printer's details, its errors and a message log. **Filament** can load a CANVAS slot into the nozzle: the app prints a short file that heats, swaps and purges, so the build plate must be empty. The app can also pause, resume and stop a print, set temperatures, speed, fans and the light, and home or jog the axes.
 
 ## Requirements
 

@@ -31,6 +31,7 @@ import {
 import type { Discovered } from "./server/printer.ts";
 import { type Canvas, type LogEntry, type PrinterSnapshot } from "./types";
 import { PrintControls } from "./PrintControls";
+import { createLoader, LoadButton } from "./LoadTray";
 import {
   createTuning,
   FanSliders,
@@ -68,25 +69,34 @@ function LoadingIslands() {
 
 type Loaded<T> = { data?: T; error?: string };
 
-/** Loads once per connected printer: never polled, and shared by every view that shows it. */
-function createProbe<T>(link: () => string | null, load: () => Promise<T>) {
+/**
+ * Loads once per connected printer, and again when `again` changes: never polled, and shared by
+ * every view that shows it.
+ */
+function createProbe<T>(link: () => string | null, load: () => Promise<T>, again: () => unknown) {
   const [state, setState] = createSignal<Loaded<T>>({});
-  createEffect(link, (ip) => {
-    setState(() => ({}));
-    if (!ip) return;
-    let stale = false;
-    load().then(
-      (data) => {
-        if (!stale) setState(() => ({ data }));
-      },
-      (e) => {
-        if (!stale) setState(() => ({ error: e instanceof Error ? e.message : String(e) }));
-      },
-    );
-    return () => {
-      stale = true;
-    };
-  });
+  let last: string | null = null;
+  createEffect(
+    () => [link(), again()] as const,
+    ([ip]) => {
+      // Another printer: drop what the old one said. The same one: keep it until the new read.
+      if (ip !== last) setState(() => ({}));
+      last = ip;
+      if (!ip) return;
+      let stale = false;
+      load().then(
+        (data) => {
+          if (!stale) setState(() => ({ data }));
+        },
+        (e) => {
+          if (!stale) setState(() => ({ error: e instanceof Error ? e.message : String(e) }));
+        },
+      );
+      return () => {
+        stale = true;
+      };
+    },
+  );
   return state;
 }
 
@@ -111,6 +121,7 @@ function trays(canvas: Canvas) {
       ? []
       : (unit.tray_list ?? []).map((t) => ({
           ...t,
+          canvas_id: unit.canvas_id ?? u,
           inUse:
             t.status === 2 ||
             (canvas.active_canvas_id === u && canvas.active_tray_id === t.tray_id),
@@ -123,7 +134,11 @@ type Tray = ReturnType<typeof trays>[number];
 const trayName = (t: Tray) => t.filament_name || t.filament_type || "Empty";
 
 /** Trays of every CANVAS unit, in full: the Filament view. */
-function CanvasTrays(props: { canvas: Canvas }) {
+function CanvasTrays(props: {
+  canvas: Canvas;
+  canLoad: boolean;
+  loader: ReturnType<typeof createLoader>;
+}) {
   const list = createMemo(() => trays(props.canvas));
   const range = (t: Tray) =>
     t.max_nozzle_temp ? `${t.min_nozzle_temp ?? "?"}–${t.max_nozzle_temp} °C` : "";
@@ -146,6 +161,11 @@ function CanvasTrays(props: { canvas: Canvas }) {
               <Badge tone={t.inUse ? "success" : "neutral"}>
                 {t.inUse ? "In use" : t.status ? "Loaded" : "Empty"}
               </Badge>
+              <LoadButton
+                name={`slot ${(t.tray_id ?? 0) + 1} · ${trayName(t)}`}
+                disabled={!props.canLoad || props.loader.busy() || !t.status || t.inUse}
+                onConfirm={() => props.loader.load(t.canvas_id, t.tray_id ?? 0)}
+              />
             </div>
           </div>
         )}
@@ -453,7 +473,9 @@ export default function App() {
   const [errors, setErrors] = createSignal<LogEntry[]>([]);
   const link = createMemo(() => (printer()?.connected ? printer()!.ip : null));
   let camera: HTMLImageElement | undefined;
-  const canvas = createProbe(link, () => unwrap(getCanvas()));
+  // A load, or a print, changes which tray is in use: read them again when the printer is done.
+  const idle = createMemo(() => Boolean(printer()?.actions.includes("start")));
+  const canvas = createProbe(link, () => unwrap(getCanvas()), idle);
   // A new address for every connection, so the browser never shows a stale stream.
   const feed = createMemo(() => (link() ? `/video?t=${Date.now()}` : ""));
   const [failedFeed, setFailedFeed] = createSignal("");
@@ -477,6 +499,7 @@ export default function App() {
   };
 
   const tuning = createTuning(printer, refresh);
+  const loader = createLoader(refresh);
 
   onSettled(() => {
     void refresh();
@@ -788,7 +811,20 @@ export default function App() {
                     action={<AutoRefill canvas={canvas().data} />}
                   >
                     <Show when={link()} fallback={<Text tone="muted">Printer not connected.</Text>}>
-                      <Probed state={canvas()}>{(c) => <CanvasTrays canvas={c} />}</Probed>
+                      <Probed state={canvas()}>
+                        {(c) => (
+                          <CanvasTrays
+                            canvas={c}
+                            canLoad={p().actions.includes("start")}
+                            loader={loader}
+                          />
+                        )}
+                      </Probed>
+                      <Show when={loader.error()}>
+                        <Text tone="danger" role="alert">
+                          {loader.error()}
+                        </Text>
+                      </Show>
                     </Show>
                   </Group>
                 </div>
