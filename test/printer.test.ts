@@ -63,3 +63,26 @@ describe("SdcpPrinter.request", () => {
     );
   });
 });
+
+describe("SdcpPrinter.errors", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("keeps error and notice messages apart from the rest of the traffic", async () => {
+    vi.stubGlobal("WebSocket", FakeSocket);
+    const printer = new SdcpPrinter("192.0.2.1", "x");
+    printer.start();
+    await vi.waitFor(() => expect(FakeSocket.last).toBeDefined());
+    const receive = (Topic: string) =>
+      FakeSocket.last.dispatchEvent(
+        new MessageEvent("message", { data: JSON.stringify({ Topic }) }),
+      );
+    receive("sdcp/error/x");
+    for (let i = 0; i < 300; i++) receive("sdcp/status/x");
+    receive("sdcp/notice/x");
+    expect(printer.errors().map((e) => (e.message as { Topic: string }).Topic)).toEqual([
+      "sdcp/error/x",
+      "sdcp/notice/x",
+    ]);
+    printer.stop();
+  });
+});

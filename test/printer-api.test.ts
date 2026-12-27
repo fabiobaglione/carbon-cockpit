@@ -17,6 +17,7 @@ const stub = (requests: Array<[number, unknown]>): Printer => ({
     { Ack: 0, VideoUrl: "192.168.1.5:3031/video" }
   ),
   messages: () => [{ at: 1, dir: "in", message: "pong" }],
+  errors: () => [],
   start() {},
   stop() {},
 });
@@ -229,6 +230,8 @@ describe("printer api", () => {
       "heat",
       "move",
       "messages",
+      "errors",
+      "printFile",
       "video",
       "canvas",
       "discover",

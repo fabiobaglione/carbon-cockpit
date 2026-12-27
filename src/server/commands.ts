@@ -26,19 +26,23 @@ type Gate = {
   refuse: (machine: number[], print: number | undefined) => string | null;
 };
 
-function refuseMotion(machine: number[], print: number | undefined) {
-  // An allowlist: after a print the status stays at stopped or complete.
+function refuseIfBusy(machine: number[], print: number | undefined) {
+  // An allowlist, for moves and new prints: after a print the status stays at stopped or complete.
   const printIdle = print === undefined || [IDLE, STOPPED, COMPLETE].includes(print);
   if (!printIdle || machine.length === 0 || !machine.every((s) => s === IDLE))
     return "the printer is not idle";
   return null;
 }
 
+/** The printer answers a start only after it has opened the file. */
+const START_TIMEOUT_MS = 30_000;
+
 /**
  * Every action that changes the printer, with the states it is allowed in.
  * A new control gets an entry here and is sent with `runAction`.
  */
 export const ACTIONS = {
+  start: { cmd: 128, timeoutMs: START_TIMEOUT_MS, refuse: refuseIfBusy },
   pause: {
     cmd: 129,
     refuse: (machine, print) => {
@@ -79,8 +83,8 @@ export const ACTIONS = {
     },
   },
   temperature: { cmd: 403, refuse: () => null },
-  jog: { cmd: 401, timeoutMs: MOTION_TIMEOUT_MS, refuse: refuseMotion },
-  home: { cmd: 402, timeoutMs: MOTION_TIMEOUT_MS, refuse: refuseMotion },
+  jog: { cmd: 401, timeoutMs: MOTION_TIMEOUT_MS, refuse: refuseIfBusy },
+  home: { cmd: 402, timeoutMs: MOTION_TIMEOUT_MS, refuse: refuseIfBusy },
 } satisfies Record<string, Gate>;
 
 export type Action = keyof typeof ACTIONS;

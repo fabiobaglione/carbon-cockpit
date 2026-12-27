@@ -20,7 +20,15 @@ import type { JSX } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import "./index.css";
 import { unwrap } from "./unwrap.ts";
-import { getCanvas, getMessages, getPrinter, saveSettings } from "./api.ts";
+import {
+  findPrinters,
+  getCanvas,
+  getErrors,
+  getMessages,
+  getPrinter,
+  saveSettings,
+} from "./api.ts";
+import type { Discovered } from "./server/printer.ts";
 import { type Canvas, type LogEntry, type PrinterSnapshot } from "./types";
 import { PrintControls } from "./PrintControls";
 import {
@@ -35,7 +43,9 @@ import { DebugLog } from "./DebugLog";
 import { Temperatures } from "./TemperatureControls";
 import { MoveControls } from "./MotionControls";
 import { SPEED_PRESETS } from "./tuning.ts";
-import { Group, Section, SettingsIcon } from "./ui";
+import { Dot, Group, Section, SettingsIcon } from "./ui";
+import { PrintPanel } from "./PrintPanel";
+import { PrinterErrors, PrinterInfo } from "./PrinterInfo";
 import { fmt, label, MACHINE_STATUS, PRINT_ERROR, PRINT_STATUS, progress } from "./labels";
 
 const POLL_MS = 2000;
@@ -111,17 +121,6 @@ function trays(canvas: Canvas) {
 type Tray = ReturnType<typeof trays>[number];
 
 const trayName = (t: Tray) => t.filament_name || t.filament_type || "Empty";
-
-function Dot(props: { color?: string; large?: boolean }) {
-  return (
-    <span
-      class={props.large ? "dot large" : "dot"}
-      style={{ background: props.color || "transparent" }}
-      role="img"
-      aria-label={props.color || "no color"}
-    />
-  );
-}
 
 /** Trays of every CANVAS unit, in full: the Filament view. */
 function CanvasTrays(props: { canvas: Canvas }) {
@@ -222,10 +221,11 @@ function AutoRefill(props: { canvas?: Canvas }) {
   );
 }
 
-const VIEWS = ["dashboard", "control", "filament", "debug"] as const;
+const VIEWS = ["dashboard", "print", "control", "filament", "debug"] as const;
 type View = (typeof VIEWS)[number];
 const VIEW_NAMES: Record<View, string> = {
   dashboard: "Dashboard",
+  print: "Print",
   control: "Control",
   filament: "Filament",
   debug: "Debug",
@@ -257,6 +257,21 @@ function Settings(props: {
     ((draft() ?? ip()).trim() === ip() ? (props.printer?.mainboardIdSetting ?? "") : "");
   const [error, setError] = createSignal("");
   const [saving, setSaving] = createSignal(false);
+  // Null until a search has run.
+  const [found, setFound] = createSignal<Discovered[] | null>(null);
+  const [searching, setSearching] = createSignal(false);
+  const find = async () => {
+    setSearching(true);
+    setFound(null);
+    setError("");
+    try {
+      setFound(await unwrap(findPrinters()));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setSearching(false);
+    }
+  };
   const edit = (set: () => void) => {
     set();
     setError("");
@@ -268,6 +283,7 @@ function Settings(props: {
     setHosts(null);
     setShare(null);
     setPort(null);
+    setFound(null);
     setError("");
   };
   const close = () => {
@@ -313,6 +329,39 @@ function Settings(props: {
             onChange={(value) => edit(() => setDraft(value))}
           />
           <Stack gap="3" style={{ "margin-top": "var(--cui-space-4)" }}>
+            <Stack gap="2" align="start">
+              <Button type="button" variant="secondary" disabled={searching()} onClick={find}>
+                {searching() ? "Searching…" : "Find my printer"}
+              </Button>
+              <Show when={found()}>
+                {(list) => (
+                  <For
+                    each={list()}
+                    fallback={
+                      <Text tone="muted" role="status">
+                        No printer answered. It must be on the same network as this app's server,
+                        and a firewall there can block the answers.
+                      </Text>
+                    }
+                  >
+                    {(p) => (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() =>
+                          edit(() => {
+                            setDraft(p.MainboardIP ?? "");
+                            setBoardId(p.MainboardID);
+                          })
+                        }
+                      >
+                        Use {p.Name || p.MachineName || "printer"} at {p.MainboardIP}
+                      </Button>
+                    )}
+                  </For>
+                )}
+              </Show>
+            </Stack>
             <TextField
               label="Printer mainboard ID (optional)"
               description="Only if the printer is not found, for example over a VPN."
@@ -401,6 +450,7 @@ export default function App() {
   const [error, setError] = createSignal("");
   const [messages, setMessages] = createSignal<LogEntry[]>([]);
   const [showMessages, setShowMessages] = createSignal(false);
+  const [errors, setErrors] = createSignal<LogEntry[]>([]);
   const link = createMemo(() => (printer()?.connected ? printer()!.ip : null));
   let camera: HTMLImageElement | undefined;
   const canvas = createProbe(link, () => unwrap(getCanvas()));
@@ -419,6 +469,7 @@ export default function App() {
     try {
       setPrinter(await getPrinter());
       if (showMessages()) setMessages(await getMessages());
+      if (view() === "debug") setErrors(await getErrors());
       setError("");
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
@@ -538,6 +589,7 @@ export default function App() {
         onClose={() => setShowSettings(false)}
         onSaved={() => {
           setMessages([]);
+          setErrors([]);
           void refresh();
         }}
       />
@@ -687,6 +739,13 @@ export default function App() {
                   </Show>
                 </div>
 
+                <div class="grid" hidden={view() !== "print"}>
+                  <PrintPanel
+                    actions={p().actions}
+                    canvas={Boolean(p().status?.AmsConnectStatus)}
+                  />
+                </div>
+
                 <div class="grid" hidden={view() !== "control"}>
                   <Show
                     when={p().status}
@@ -738,6 +797,8 @@ export default function App() {
           </Show>
 
           <div class="grid" hidden={view() !== "debug"}>
+            <PrinterInfo printer={printer()} />
+            <PrinterErrors errors={errors()} />
             <DebugLog
               messages={messages()}
               shown={showMessages()}

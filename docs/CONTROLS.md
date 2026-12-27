@@ -88,6 +88,10 @@ Command 128, then wait up to 30 s for the response with `Cmd: 128` (the default 
 
 All 11 logged starts used `0 / 0 / 0` and no `slot_map`. Leveling on, timelapse on, the smooth plate and `slot_map` are not yet seen working on our printer.
 
+In `slot_map`, `t` is the tool number of the G-code (`T0`, `T2`, ...), with an entry for each tool the file uses, and `tray_id` counts from 0. The printer's own UI numbers `t` by position in the file details it gets from command 260; the tool number is what [OrcaSlicer PR 18178](https://github.com/OrcaSlicer/OrcaSlicer/pull/18178) sends, tried there on a CC1 with a single-filament print. A file that skips a tool number is the case to check.
+
+Carbon Cockpit does this from `POST /upload` (`src/server/upload.ts`).
+
 `Ack` values:
 
 | Ack | Meaning                           |
@@ -165,7 +169,7 @@ Quirk: in the responses to Orca's requests, the echoed `RequestID` has a stray `
 
 ## Plan
 
-Agreed order of work as proposed on 2026-12-16; 0, 1, 3 and 4 are done; 5 is built, with a manual workaround for the homing stall. First milestone: 0–2.
+Agreed order of work as proposed on 2026-12-16; 0 to 4 are done; 5 is built, with a manual workaround for the homing stall; of 6, CANVAS slot mapping is built. First milestone: 0–2.
 
 0. **Foundation**: a command layer that treats `Ack != 0` as an error (today `request()` resolves on any Ack), gates actions by printer state, and checks the request origin. The server has no auth, so once it can write, a web page open in the browser could try to drive the printer.
 1. **Print control**: pause, resume, stop with a confirmation.

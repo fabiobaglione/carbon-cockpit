@@ -7,11 +7,11 @@ pnpm install
 pnpm dev               # http://127.0.0.1:3000
 ```
 
-Set the printer IP with the **Settings** button, or with `PRINTER_IP` in `.env` (see `.env.example`).
+Set the printer IP with the **Settings** button (**Find my printer** searches the network), or with `PRINTER_IP` in `.env` (see `.env.example`).
 
 ![Carbon Cockpit dashboard (sample data)](docs/screenshot.png)
 
-The dashboard puts the camera beside the time left and the print controls, with the CANVAS slots under it and temperatures, fans and lights below. The app also has a message log. It can pause, resume and stop a print, set temperatures, speed, fans and the light, and home or jog the axes.
+The dashboard puts the camera beside the time left and the print controls, with the CANVAS slots under it and temperatures, fans and lights below. The **Print** page uploads a `.gcode` file and starts it, with bed leveling, timelapse, build plate and, with a CANVAS, the tray for each filament. **Debug** shows the printer's details, its errors and a message log. The app can also pause, resume and stop a print, set temperatures, speed, fans and the light, and home or jog the axes.
 
 ## Requirements
 
@@ -46,10 +46,13 @@ What you save in **Settings** goes to `config.json` on that machine (`~/.config/
 
 - There is no login: put your own protection in front (a VPN, or a proxy with authentication).
 - A server outside your home network needs a route to the printer, such as a VPN. Set the mainboard ID if discovery does not get through.
+- A proxy must accept large request bodies for printing (nginx: `client_max_body_size 512m`).
 - Behind a proxy, pass the original `Host` header and list your domain in `ALLOWED_HOSTS`. The app must be at the root of its domain, not under a path. HTTP/2 avoids the browser's limit of about 6 connections, as each open camera holds one.
 - In a container, mount a volume on the config folder, or saved settings are lost with it.
 
 **Desktop app.** **Settings → Share on my network** serves the app to other devices on a port you choose (3000 by default) and shows the address. Anyone on that network can control the printer. Sharing stops when you quit the app.
+
+**Find my printer** broadcasts on the local network. A firewall on the app's machine can drop the answers (`ufw` does by default); typing the IP address still works. To let them in, for a `192.168.1.x` network: `sudo ufw allow proto udp from 192.168.1.0/24 port 3000`.
 
 ## Desktop app (Linux, macOS, Windows)
 
@@ -67,7 +70,7 @@ Running it needs x86_64, glibc 2.38 or newer (Ubuntu 24.04, Debian 13) and `webk
 
 ## Status
 
-The server has no authentication, so anyone who can open the app can control the printer, including heating it and moving its axes: keep it on a trusted network (it binds to `127.0.0.1` by default).
+The server has no authentication, so anyone who can open the app can control the printer, including heating it, moving its axes and starting prints: keep it on a trusted network (it binds to `127.0.0.1` by default).
 
 Changes (such as saving the printer IP) are accepted only from the app's own page, opened by IP address or as `localhost`, to keep other websites out. To use a domain, open the app by IP address and add it with **Settings → Whitelist an IP or domain**, or list it in `ALLOWED_HOSTS`, comma-separated (`ALLOWED_HOSTS=nas.lan,printer.home`).
 
