@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { closestSlot, slots, slotWarning } from "../src/slots.ts";
+import { trays } from "../src/slots.ts";
 
 const tray = (tray_id: number, filament_type: string, filament_color: string, status = 1) => ({
   tray_id,
@@ -46,4 +47,10 @@ describe("CANVAS slots", () => {
     expect(slotWarning(red, list[0]!)).toContain("sliced for PLA");
     expect(slotWarning(red, list[2]!)).toBe("");
   });
+});
+
+it("finds the tray in use by unit id, not by the unit's position", () => {
+  const unit = (canvas_id: number) => ({ canvas_id, tray_list: [{ tray_id: 0, status: 1 }] });
+  const list = trays({ canvas_list: [unit(1), unit(0)], active_canvas_id: 0, active_tray_id: 0 });
+  expect(list.map((t) => t.inUse)).toEqual([false, true]);
 });

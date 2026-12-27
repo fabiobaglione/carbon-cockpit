@@ -11,24 +11,33 @@ export type Slot = {
   loaded: boolean;
 };
 
-export function slots(canvas: Canvas): Slot[] {
+/** The trays of every connected CANVAS unit, in one list. */
+export function trays(canvas: Canvas) {
   return (canvas.canvas_list ?? []).flatMap((unit, index) => {
     if (unit.connected === 0) return [];
     const canvas_id = unit.canvas_id ?? index;
     return (unit.tray_list ?? []).map((t) => {
       const tray_id = t.tray_id ?? 0;
-      const where = `${canvas_id ? `Unit ${canvas_id + 1}, slot` : "Slot"} ${tray_id + 1}`;
-      const loaded = Boolean(t.status);
-      const what = loaded ? t.filament_name || t.filament_type || "Unknown filament" : "empty";
-      return {
-        canvas_id,
-        tray_id,
-        label: `${where} · ${what}`,
-        type: t.filament_type ?? "",
-        color: t.filament_color ?? "",
-        loaded,
-      };
+      const active = canvas.active_canvas_id === canvas_id && canvas.active_tray_id === tray_id;
+      return { ...t, canvas_id, tray_id, inUse: t.status === 2 || active };
     });
+  });
+}
+
+export function slots(canvas: Canvas): Slot[] {
+  return trays(canvas).map((t) => {
+    const { canvas_id, tray_id } = t;
+    const where = `${canvas_id ? `Unit ${canvas_id + 1}, slot` : "Slot"} ${tray_id + 1}`;
+    const loaded = Boolean(t.status);
+    const what = loaded ? t.filament_name || t.filament_type || "Unknown filament" : "empty";
+    return {
+      canvas_id,
+      tray_id,
+      label: `${where} · ${what}`,
+      type: t.filament_type ?? "",
+      color: t.filament_color ?? "",
+      loaded,
+    };
   });
 }
 

@@ -232,7 +232,7 @@ describe("printer api", () => {
       "loadTray",
       "messages",
       "errors",
-      "printFile",
+      "sendFile",
       "video",
       "canvas",
       "discover",

@@ -124,20 +124,27 @@ async function fileCheck(printer: Printer, delayMs: number) {
   }
 }
 
+const ONE_AT_A_TIME = "another file is being sent to the printer";
 let sending = false;
 
-/** Uploads the file and starts it, if the printer is idle. One file at a time. */
-export async function printFile(...args: Parameters<typeof send>) {
-  if (sending) throw new Error("another file is being sent to the printer");
+function claim() {
+  if (sending) throw new Error(ONE_AT_A_TIME);
   sending = true;
+  return () => void (sending = false);
+}
+
+/** Uploads the file and starts it, if the printer is idle. One file at a time. */
+export async function printFile(...args: Parameters<typeof sendFile>) {
+  const release = claim();
   try {
-    await send(...args);
+    await sendFile(...args);
   } finally {
-    sending = false;
+    release();
   }
 }
 
-async function send(
+/** `printFile` for a caller that already holds the claim, as `handleUpload` does. */
+export async function sendFile(
   printer: Printer,
   job: PrintJob,
   report: Report,
@@ -169,10 +176,8 @@ const reason = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 type Target = {
   snapshot: () => Parameters<typeof refusal>[1];
-  printFile: (job: PrintJob, report: Report, signal?: AbortSignal) => Promise<void>;
+  sendFile: (job: PrintJob, report: Report, signal?: AbortSignal) => Promise<void>;
 };
-
-let uploading = false;
 
 /**
  * `POST /upload?name=...` with the file as the body. Answers with one JSON `Progress` per line,
@@ -182,11 +187,11 @@ export async function handleUpload(request: Request, printer: Target): Promise<R
   if (request.method !== "POST") return refuse(405, "use POST");
   const forbidden = originRefusal(request);
   if (forbidden) return refuse(403, forbidden);
-  if (uploading) return refuse(409, "another file is being sent to the printer");
+  if (sending) return refuse(409, ONE_AT_A_TIME);
   const busy = refusal("start", printer.snapshot());
   if (busy) return refuse(409, `cannot start: ${busy}`);
 
-  uploading = true;
+  const release = claim();
   let job: PrintJob;
   try {
     const settings = printSettings(new URL(request.url).searchParams);
@@ -197,7 +202,7 @@ export async function handleUpload(request: Request, printer: Target): Promise<R
     if (bytes.length > MAX_FILE) throw new Error("the file is larger than 512 MB");
     job = { ...settings, bytes };
   } catch (e) {
-    uploading = false;
+    release();
     return refuse(400, reason(e));
   }
 
@@ -209,10 +214,10 @@ export async function handleUpload(request: Request, printer: Target): Promise<R
           controller.enqueue(new TextEncoder().encode(`${JSON.stringify(progress)}\n`));
       };
       void printer
-        .printFile(job, report, abort.signal)
+        .sendFile(job, report, abort.signal)
         .catch((e) => report({ error: reason(e) }))
         .finally(() => {
-          uploading = false;
+          release();
           if (!abort.signal.aborted) controller.close();
         });
     },

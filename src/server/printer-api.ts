@@ -5,7 +5,7 @@ import { FANS, SPEED_PRESETS } from "../tuning.ts";
 import { allowedActions, runAction, type Action } from "./commands.ts";
 import { loadTray } from "./load.ts";
 import { Cmd, discover, type Printer } from "./printer.ts";
-import { printFile, type PrintJob, type Report } from "./upload.ts";
+import { sendFile, type PrintJob, type Report } from "./upload.ts";
 
 const PRINT_ACTIONS = ["pause", "resume", "stop"] as const;
 
@@ -122,9 +122,9 @@ export function printerApi(printer: Printer) {
     /** The printer's error and notice messages. */
     errors: () => printer.errors(),
 
-    /** Upload a G-code file and start printing it. */
-    printFile: (job: PrintJob, report: Report, signal?: AbortSignal) =>
-      printFile(printer, job, report, signal),
+    /** Upload a G-code file and start printing it. For `handleUpload`, which holds the claim. */
+    sendFile: (job: PrintJob, report: Report, signal?: AbortSignal) =>
+      sendFile(printer, job, report, signal),
 
     /**
      * Starts the printer's camera and relays its MJPEG stream, so the browser never needs to
