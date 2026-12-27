@@ -2,6 +2,7 @@ import { AlertDialog, Button, Stack, Text, TextField } from "@codeui/solid";
 import { createSignal, Show } from "solid-js";
 import { setTemperatures } from "./api.ts";
 import { HEATERS, type Heater, type Targets } from "./heat.ts";
+import { createAction } from "./action.ts";
 import type { PrinterSnapshot, Status } from "./types.ts";
 import { unwrap } from "./unwrap.ts";
 import { Section } from "./ui";
@@ -103,22 +104,14 @@ export function Temperatures(props: {
   onDone: () => Promise<void>;
 }) {
   const [ask, setAsk] = createSignal<Targets | null>(null);
-  const [busy, setBusy] = createSignal(false);
-  const [error, setError] = createSignal("");
+  const { busy, error, run } = createAction();
   const locked = () => busy() || !props.printer.actions.includes("temperature");
   const printing = () => props.printer.actions.some((a) => a === "pause" || a === "resume");
-  const apply = async (targets: Targets) => {
-    setBusy(true);
-    setError("");
-    try {
+  const apply = (targets: Targets) =>
+    run(async () => {
       await unwrap(setTemperatures(targets));
       await props.onDone();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
-  };
+    });
   return (
     <Section
       title="Temperatures"

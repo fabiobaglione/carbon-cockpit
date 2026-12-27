@@ -1,6 +1,13 @@
 // Settings changed from the UI, kept in a per-user directory: an installed app
 // (the AppImage is mounted read-only) cannot write next to its own files.
-import { mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
+import {
+  copyFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  renameSync,
+  writeFileSync,
+} from "node:fs";
 import { homedir } from "node:os";
 import { dirname, join } from "node:path";
 
@@ -67,9 +74,11 @@ type Saved = {
   port?: unknown;
 };
 
+const parse = (path: string): Saved => JSON.parse(readFileSync(path, "utf8")) ?? {};
+
 function read(path: string): Saved {
   try {
-    return JSON.parse(readFileSync(path, "utf8")) ?? {};
+    return parse(path);
   } catch {
     return {}; // no file yet, or not valid JSON
   }
@@ -77,6 +86,14 @@ function read(path: string): Saved {
 
 function save(path: string, patch: Record<string, unknown>) {
   mkdirSync(dirname(path), { recursive: true });
+  // Saving over a damaged file would lose the other settings: keep a copy of it first.
+  if (existsSync(path)) {
+    try {
+      parse(path);
+    } catch {
+      copyFileSync(path, path + ".damaged");
+    }
+  }
   // Write and rename, so a crash cannot leave a half-written file.
   writeFileSync(path + ".tmp", JSON.stringify({ ...read(path), ...patch }, null, 2) + "\n");
   renameSync(path + ".tmp", path);

@@ -9,6 +9,7 @@ import {
 } from "@codeui/solid";
 import type { JSX } from "@solidjs/web";
 import { createSignal, For, Show } from "solid-js";
+import { createAction } from "./action.ts";
 import { movePrinter, setTemperatures } from "./api.ts";
 import { AXES, JOG_STEPS, MAX_STEP_TO_NOZZLE, type Axis, type Move } from "./motion.ts";
 import type { PrinterSnapshot } from "./types.ts";
@@ -24,31 +25,19 @@ export function MoveControls(props: {
   onDone: () => Promise<void>;
 }) {
   const [step, setStep] = createSignal(10);
-  const [busy, setBusy] = createSignal(false);
-  const [error, setError] = createSignal("");
-  // Signal writes are batched, so `busy` alone would let two clicks in one tick through.
-  let sending = false;
+  const action = createAction();
+  const { busy, error } = action;
   const idle = () => props.printer.actions.includes("jog");
   const locked = () => busy() || !idle();
   const homing = () => props.printer.status?.CurrentStatus?.includes(9) ?? false;
   // A remote home stalls until the printer gets a nozzle temperature command (docs/CONTROLS.md).
   // Only offered while the heater is off: once it heats, the printer is getting on with it.
   const stalled = () => homing() && props.printer.status?.TempTargetNozzle === 0;
-  const run = async (command: () => Promise<unknown>) => {
-    if (sending) return;
-    sending = true;
-    setBusy(true);
-    setError("");
-    try {
+  const run = (command: () => Promise<unknown>) =>
+    action.run(async () => {
       await command();
       await props.onDone();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      sending = false;
-      setBusy(false);
-    }
-  };
+    });
   const send = (move: Move) => run(() => unwrap(movePrinter(move)));
   const Jog = (p: { axis: Axis; sign: 1 | -1; hint?: string; children: JSX.Element }) => (
     <Button

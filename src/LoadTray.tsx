@@ -1,24 +1,16 @@
 import { AlertDialog, Button, Stack } from "@codeui/solid";
-import { createSignal } from "solid-js";
+import { createAction } from "./action.ts";
 import { loadFilament } from "./api.ts";
 import { unwrap } from "./unwrap.ts";
 
 /** Kept above the tray list, which is rebuilt whenever the trays are read again. */
 export function createLoader(onDone: () => Promise<void>) {
-  const [busy, setBusy] = createSignal(false);
-  const [error, setError] = createSignal("");
-  const load = async (canvas_id: number, tray_id: number) => {
-    setBusy(true);
-    setError("");
-    try {
+  const { busy, error, run } = createAction();
+  const load = (canvas_id: number, tray_id: number) =>
+    run(async () => {
       await unwrap(loadFilament({ canvas_id, tray_id }));
       await onDone();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
-  };
+    });
   return { busy, error, load };
 }
 

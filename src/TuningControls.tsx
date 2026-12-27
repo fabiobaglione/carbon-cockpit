@@ -3,7 +3,7 @@ import { createEffect, createSignal, For, onCleanup, Show } from "solid-js";
 import { tunePrinter } from "./api.ts";
 import { FANS, SPEED_PRESETS, type Fan, type Tuning } from "./tuning.ts";
 import type { PrinterSnapshot, Status } from "./types.ts";
-import { unwrap } from "./unwrap.ts";
+import { errorText, unwrap } from "./unwrap.ts";
 import { FAN_NAMES } from "./ui";
 
 /** How long the arrow keys must rest before the fan speed is sent. */
@@ -63,7 +63,7 @@ export function createTuning(printer: () => PrinterSnapshot | null, onDone: () =
       await onDone();
     } catch (e) {
       release();
-      setError(e instanceof Error ? e.message : String(e));
+      setError(errorText(e));
     }
   };
 

@@ -1,5 +1,6 @@
 import { AlertDialog, Button, Stack, Text } from "@codeui/solid";
-import { createSignal, Show } from "solid-js";
+import { Show } from "solid-js";
+import { createAction } from "./action.ts";
 import { controlPrint } from "./api.ts";
 import type { Action } from "./server/commands.ts";
 import { unwrap } from "./unwrap.ts";
@@ -11,21 +12,16 @@ export function PrintControls(props: {
   filename?: string;
   onDone: () => Promise<void>;
 }) {
-  const [busy, setBusy] = createSignal(false);
-  const [error, setError] = createSignal("");
+  // Stop has its own guard: a pause the printer is slow to answer must not block it.
+  const toggle = createAction();
+  const halt = createAction();
   const can = (action: Action) => props.actions.includes(action);
-  const run = async (action: Action) => {
-    setBusy(true);
-    setError("");
-    try {
+  const run = (action: Action) =>
+    (action === "stop" ? halt : toggle).run(async () => {
       await unwrap(controlPrint(action));
       await props.onDone();
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusy(false);
-    }
-  };
+    });
+  const error = () => halt.error() || toggle.error();
   return (
     <>
       <div class="print-actions">
@@ -36,7 +32,7 @@ export function PrintControls(props: {
               variant="secondary"
               size="lg"
               leftIcon={<PauseIcon />}
-              disabled={busy() || !can("pause")}
+              disabled={toggle.busy() || !can("pause")}
               onClick={() => void run("pause")}
             >
               Pause
@@ -47,7 +43,7 @@ export function PrintControls(props: {
             variant="primary"
             size="lg"
             leftIcon={<PlayIcon />}
-            disabled={busy()}
+            disabled={toggle.busy()}
             onClick={() => void run("resume")}
           >
             Resume
