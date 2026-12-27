@@ -16,7 +16,9 @@ case "$(uname -s)" in
     ports() { lsof -nP -iTCP@127.0.0.1 -sTCP:LISTEN | sed -n 's/.*127\.0\.0\.1:\([0-9]*\) (LISTEN).*/\1/p'; }
     ;;
   MINGW* | MSYS* | CYGWIN*)
-    unzip -q "$assets"/*-Setup.zip -d "$tmp/setup"
+    mkdir "$tmp/setup"
+    # Git Bash has no unzip; the tar that ships with Windows reads zip files.
+    "$SYSTEMROOT/System32/tar.exe" -xf "$(cygpath -w "$assets"/*-Setup.zip)" -C "$(cygpath -w "$tmp/setup")"
     # The setup installs the app and then starts it.
     (cd "$tmp/setup" && ./*.exe > "$log" 2>&1) &
     ports() { netstat -ano | awk '$2 ~ /^127\.0\.0\.1:/ && $4 == "LISTENING" { sub(/.*:/, "", $2); print $2 }'; }
