@@ -19,8 +19,13 @@ case "$(uname -s)" in
     mkdir "$tmp/setup"
     # Git Bash has no unzip; the tar that ships with Windows reads zip files.
     "$SYSTEMROOT/System32/tar.exe" -xf "$(cygpath -w "$assets"/*-Setup.zip)" -C "$(cygpath -w "$tmp/setup")"
-    # The setup installs the app without starting it.
-    (cd "$tmp/setup" && ./*.exe) > "$log" 2>&1
+    # The setup installs the app, without starting it, and may stay open: wait for its message.
+    (cd "$tmp/setup" && ./*.exe < /dev/null > "$log" 2>&1) &
+    for _ in $(seq 90); do
+      grep -q "Installation completed" "$log" && break
+      sleep 2
+    done
+    grep -q "Installation completed" "$log" || { echo "FAIL: not installed" >&2; cat "$log" >&2; exit 1; }
     app="$(cygpath -u "$LOCALAPPDATA")/dev.carboncockpit.app/stable/app"
     launcher=$(find "$app" -name launcher.exe | head -n 1)
     [ -n "$launcher" ] || { echo "FAIL: no launcher.exe in $app" >&2; ls -R "$app" >&2; exit 1; }
