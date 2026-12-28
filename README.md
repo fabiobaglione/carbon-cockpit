@@ -64,11 +64,11 @@ Download the installer for your system from the [releases](https://github.com/fa
 pnpm appimage   # builds release/CarbonCockpit-x86_64.AppImage
 ```
 
-Or download it from the [releases](https://github.com/fabiobaglione/carbon-cockpit/releases), make it executable and run it.
+A downloaded AppImage must be made executable before you run it.
 
 Running it needs x86_64, glibc 2.38 or newer (Ubuntu 24.04, Debian 13) and `webkit2gtk-4.1` from your distribution. If the window stays blank or misrenders, try `WEBKIT_DISABLE_DMABUF_RENDERER=0` (it is `1` by default). Building it needs Bun, zstd and curl.
 
-## Status
+## Security
 
 The server has no authentication, so anyone who can open the app can control the printer, including heating it, moving its axes and starting prints: keep it on a trusted network (it binds to `127.0.0.1` by default).
 
