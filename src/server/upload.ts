@@ -2,6 +2,7 @@ import { createHash, randomUUID } from "node:crypto";
 import { refusal, runAction } from "./commands.ts";
 import { originRefusal } from "./origin.ts";
 import { Cmd, type Printer } from "./printer.ts";
+import { errorText } from "../unwrap.ts";
 
 // Upload and print, in the order and with the fields OrcaSlicer 2.5.4 uses (docs/CONTROLS.md).
 const CHUNK = 1024 * 1024;
@@ -171,8 +172,21 @@ export async function sendFile(
   report({ phase: "done" });
 }
 
+/** The request body, given up on as soon as it passes `max` bytes, declared or not. */
+async function readBody(request: Request, max: number) {
+  const tooLarge = `the file is larger than ${max / CHUNK} MB`;
+  if (Number(request.headers.get("content-length")) > max) throw new Error(tooLarge);
+  const parts: Uint8Array[] = [];
+  let size = 0;
+  for await (const part of request.body ?? []) {
+    size += part.length;
+    if (size > max) throw new Error(tooLarge);
+    parts.push(part);
+  }
+  return new Uint8Array(Buffer.concat(parts, size));
+}
+
 const refuse = (status: number, error: string) => Response.json({ error }, { status });
-const reason = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
 type Target = {
   snapshot: () => Parameters<typeof refusal>[1];
@@ -183,7 +197,11 @@ type Target = {
  * `POST /upload?name=...` with the file as the body. Answers with one JSON `Progress` per line,
  * or with `{ error }` and an error status when it cannot begin.
  */
-export async function handleUpload(request: Request, printer: Target): Promise<Response> {
+export async function handleUpload(
+  request: Request,
+  printer: Target,
+  maxBytes = MAX_FILE,
+): Promise<Response> {
   if (request.method !== "POST") return refuse(405, "use POST");
   const forbidden = originRefusal(request);
   if (forbidden) return refuse(403, forbidden);
@@ -195,15 +213,12 @@ export async function handleUpload(request: Request, printer: Target): Promise<R
   let job: PrintJob;
   try {
     const settings = printSettings(new URL(request.url).searchParams);
-    if (Number(request.headers.get("content-length")) > MAX_FILE)
-      throw new Error("the file is larger than 512 MB");
-    const bytes = new Uint8Array(await request.arrayBuffer());
+    const bytes = await readBody(request, maxBytes);
     if (bytes.length === 0) throw new Error("the file is empty");
-    if (bytes.length > MAX_FILE) throw new Error("the file is larger than 512 MB");
     job = { ...settings, bytes };
   } catch (e) {
     release();
-    return refuse(400, reason(e));
+    return refuse(400, errorText(e));
   }
 
   const abort = new AbortController();
@@ -215,7 +230,7 @@ export async function handleUpload(request: Request, printer: Target): Promise<R
       };
       void printer
         .sendFile(job, report, abort.signal)
-        .catch((e) => report({ error: reason(e) }))
+        .catch((e) => report({ error: errorText(e) }))
         .finally(() => {
           release();
           if (!abort.signal.aborted) controller.close();

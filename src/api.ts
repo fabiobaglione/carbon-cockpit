@@ -13,8 +13,9 @@ import type { Targets } from "./heat.ts";
 import type { Move } from "./motion.ts";
 import type { Tuning } from "./tuning.ts";
 import type { Canvas, Failure, LogEntry, PrinterSnapshot, Settings } from "./types.ts";
+import { errorText } from "./unwrap.ts";
 
-const failure = (e: unknown): Failure => ({ error: e instanceof Error ? e.message : String(e) });
+const failure = (e: unknown): Failure => ({ error: errorText(e) });
 
 /** Every server function that changes something runs through here. */
 async function command<T>(run: () => T | Promise<T>): Promise<T | Failure> {

@@ -18,9 +18,7 @@ import type { Action } from "./server/commands.ts";
 import type { Progress as Step } from "./server/upload.ts";
 import { closestSlot, slots, slotWarning, type Slot } from "./slots.ts";
 import { Dot, Group } from "./ui";
-import { unwrap } from "./unwrap.ts";
-
-const message = (e: unknown) => (e instanceof Error ? e.message : String(e));
+import { errorText, unwrap } from "./unwrap.ts";
 
 /** Sends the file to the app, which uploads and starts it, and reports each step. */
 async function send(query: URLSearchParams, file: File, report: (step: Step) => void) {
@@ -76,7 +74,7 @@ export function PrintPanel(props: { actions: Action[]; canvas: boolean }) {
       const trays = canvas
         ? unwrap(getCanvas()).then(
             (c) => ({ trays: slots(c) }),
-            (e) => ({ trayError: message(e) }),
+            (e) => ({ trayError: errorText(e) }),
           )
         : Promise.resolve({});
       Promise.all([readTools(selected), trays]).then(
@@ -84,7 +82,7 @@ export function PrintPanel(props: { actions: Action[]; canvas: boolean }) {
           if (!stale) setLoaded(() => ({ tools, ...found }));
         },
         (e) => {
-          if (!stale) setLoaded(() => ({ error: message(e) }));
+          if (!stale) setLoaded(() => ({ error: errorText(e) }));
         },
       );
       return () => {
@@ -125,7 +123,7 @@ export function PrintPanel(props: { actions: Action[]; canvas: boolean }) {
       await send(query, selected, setStep);
       setStarted(selected.name);
     } catch (e) {
-      setError(message(e));
+      setError(errorText(e));
     } finally {
       setStep(null);
       setBusy(false);

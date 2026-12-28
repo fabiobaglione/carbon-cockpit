@@ -3,6 +3,7 @@ import type { StartMiddleware } from "@solidjs/vite-plugin";
 import { api } from "./server/instance.ts";
 import { handleUpload } from "./server/upload.ts";
 import { hostRefusal } from "./server/origin.ts";
+import { errorText } from "./unwrap.ts";
 
 /**
  * Refuses unknown host names for every request. Also serves the camera: an endless response,
@@ -19,7 +20,7 @@ const routes: StartMiddleware = async (event, next) => {
   try {
     return await api().video(signal);
   } catch (e) {
-    return new Response(e instanceof Error ? e.message : String(e), { status: 502 });
+    return new Response(errorText(e), { status: 502 });
   }
 };
 

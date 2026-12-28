@@ -2,6 +2,7 @@
 import { createServer, type RequestListener, type Server } from "node:http";
 import { networkInterfaces } from "node:os";
 import { loadSharing, parsePort, saveSharing, type Sharing } from "./config.ts";
+import { errorText } from "../unwrap.ts";
 
 /** Set on requests from the app's own window, which alone may change the sharing. */
 const WINDOW_HEADER = "x-carbon-window";
@@ -70,7 +71,7 @@ export async function startDesktop(listener: RequestListener): Promise<RequestLi
   try {
     await open(state, loadSharing());
   } catch (e) {
-    state.error = e instanceof Error ? e.message : String(e); // shown in the settings
+    state.error = errorText(e); // shown in the settings
   }
   return (req, res) => {
     req.headers[WINDOW_HEADER] = "1";

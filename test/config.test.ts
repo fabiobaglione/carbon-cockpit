@@ -1,6 +1,6 @@
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   configFile,
@@ -93,4 +93,13 @@ describe("config", () => {
       join("/roaming", "carbon-cockpit", "config.json"),
     );
   });
+});
+
+it("keeps a copy of a damaged config file before writing over it", () => {
+  const path = tempFile();
+  mkdirSync(dirname(path), { recursive: true });
+  writeFileSync(path, "{ broken");
+  savePrinterIp("192.168.1.130", path);
+  expect(loadPrinterIp(path)).toBe("192.168.1.130");
+  expect(readFileSync(path + ".damaged", "utf8")).toBe("{ broken");
 });

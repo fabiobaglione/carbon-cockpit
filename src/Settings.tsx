@@ -12,7 +12,7 @@ import { createSignal, For, Show } from "solid-js";
 import { findPrinters, saveSettings } from "./api.ts";
 import type { Discovered } from "./server/printer.ts";
 import type { PrinterSnapshot } from "./types.ts";
-import { unwrap } from "./unwrap.ts";
+import { errorText, unwrap } from "./unwrap.ts";
 
 export function Settings(props: {
   open: boolean;
@@ -50,7 +50,7 @@ export function Settings(props: {
     try {
       setFound(await unwrap(findPrinters()));
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(errorText(e));
     } finally {
       setSearching(false);
     }
@@ -94,7 +94,7 @@ export function Settings(props: {
       else close();
       props.onSaved();
     } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
+      setError(errorText(e));
     } finally {
       setSaving(false);
     }

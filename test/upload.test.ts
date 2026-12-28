@@ -239,6 +239,25 @@ describe("POST /upload", () => {
     await expect(load).rejects.toThrow("refused the upload");
   });
 
+  it("stops reading a body of undeclared size at the limit", async () => {
+    let pulled = 0;
+    const body = new ReadableStream({
+      pull(controller) {
+        pulled++;
+        controller.enqueue(new Uint8Array(1024 * 1024));
+      },
+    });
+    const request = new Request("http://127.0.0.1:3000/upload?name=a.gcode", {
+      method: "POST",
+      headers: { origin: "http://127.0.0.1:3000" },
+      body,
+      duplex: "half",
+    } as RequestInit);
+    const response = await handleUpload(request, target(), 2 * 1024 * 1024);
+    expect(await response.json()).toEqual({ error: "the file is larger than 2 MB" });
+    expect(pulled).toBeLessThan(10);
+  });
+
   it("takes one file at a time", async () => {
     let finish = () => {};
     const slow = target(vi.fn(() => new Promise<void>((resolve) => (finish = resolve))));

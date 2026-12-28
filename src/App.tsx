@@ -14,7 +14,8 @@ import {
 import type { JSX } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, For, onSettled, Show } from "solid-js";
 import "./index.css";
-import { unwrap } from "./unwrap.ts";
+import { createPoll } from "./poll.ts";
+import { errorText, unwrap } from "./unwrap.ts";
 import { getCanvas, getErrors, getMessages, getPrinter } from "./api.ts";
 import { type LogEntry, type PrinterSnapshot } from "./types";
 import { PrintControls } from "./PrintControls";
@@ -78,7 +79,7 @@ function createProbe<T>(link: () => string | null, load: () => Promise<T>, again
           if (!stale) setState(() => ({ data }));
         },
         (e) => {
-          if (!stale) setState(() => ({ error: e instanceof Error ? e.message : String(e) }));
+          if (!stale) setState(() => ({ error: errorText(e) }));
         },
       );
       return () => {
@@ -139,23 +140,27 @@ export default function App() {
     return () => removeEventListener("hashchange", read);
   });
 
-  const refresh = async () => {
-    try {
-      setPrinter(await getPrinter());
-      if (showMessages()) setMessages(await getMessages());
-      if (view() === "debug") setErrors(await getErrors());
+  const { refresh, tick } = createPoll(
+    async () => ({
+      printer: await getPrinter(),
+      messages: showMessages() ? await getMessages() : undefined,
+      errors: view() === "debug" ? await getErrors() : undefined,
+    }),
+    (read) => {
+      setPrinter(read.printer);
+      if (read.messages) setMessages(read.messages);
+      if (read.errors) setErrors(read.errors);
       setError("");
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    }
-  };
+    },
+    (e) => setError(errorText(e)),
+  );
 
   const tuning = createTuning(printer, refresh);
   const loader = createLoader(refresh);
 
   onSettled(() => {
     void refresh();
-    const id = setInterval(refresh, POLL_MS);
+    const id = setInterval(tick, POLL_MS);
     return () => clearInterval(id);
   });
 
@@ -219,11 +224,11 @@ export default function App() {
               <Island variant="default" class="status">
                 <div class="status-content">
                   <span class="connection">
-                    <span class={p().connected ? "led on" : "led"} aria-hidden="true" />
+                    <span class={p().connected && !error() ? "led on" : "led"} aria-hidden="true" />
                     <Text size="xs">
                       {!p().configured
                         ? "Not configured"
-                        : p().connected
+                        : p().connected && !error()
                           ? "Connected"
                           : "Connecting…"}
                     </Text>
