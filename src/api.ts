@@ -3,7 +3,7 @@
 // A thrown error reaches the browser without its message in production, so the printer
 // commands that can fail (the printer is offline, or does not answer) return it instead.
 import { getRequestEvent } from "@solidjs/web";
-import { api, printerConfig, setPrinter } from "./server/instance.ts";
+import { api, parsePrinter, printerConfig, setPrinter } from "./server/instance.ts";
 import { fromWindow, setSharing, sharingStatus } from "./server/desktop.ts";
 import { loadAllowedHosts, parseHosts, saveAllowedHosts } from "./server/config.ts";
 import { originRefusal } from "./server/origin.ts";
@@ -38,7 +38,9 @@ export async function getPrinter() {
 
 export async function saveSettings(settings: Settings): Promise<null | Failure> {
   return command(async () => {
+    // Everything is checked before anything is saved.
     const hosts = parseHosts(settings.allowedHosts);
+    parsePrinter(settings.ip, settings.mainboardId);
     if (settings.sharing) {
       if (!fromWindow(getRequestEvent()?.request))
         throw new Error("sharing can only be changed in the desktop app's window");

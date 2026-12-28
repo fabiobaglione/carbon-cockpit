@@ -1,4 +1,5 @@
 import { HEATERS } from "../heat.ts";
+import { trays } from "../slots.ts";
 import type { Canvas } from "../types.ts";
 import { Cmd, type Printer } from "./printer.ts";
 import { printFile } from "./upload.ts";
@@ -32,17 +33,11 @@ M84
 export async function loadTray(printer: Printer, input: unknown, delayMs?: number) {
   const { canvas_id, tray_id } = (input ?? {}) as Record<string, unknown>;
   const canvas = (await printer.request(Cmd.Canvas)) as Canvas;
-  const trays = (canvas.canvas_list ?? []).flatMap((unit, index) =>
-    unit.connected === 0
-      ? []
-      : (unit.tray_list ?? []).map((t) => ({ ...t, canvas_id: unit.canvas_id ?? index })),
-  );
-  const find = (unit: unknown, id: unknown) =>
-    trays.find((t) => t.canvas_id === unit && t.tray_id === id);
-  const tray = find(canvas_id, tray_id);
+  const list = trays(canvas);
+  const tray = list.find((t) => t.canvas_id === canvas_id && t.tray_id === tray_id);
   if (!tray?.status) throw new Error("that tray is not loaded with filament");
-  const active = find(canvas.active_canvas_id, canvas.active_tray_id);
-  if (active === tray) throw new Error("that tray is already loaded");
+  if (tray.inUse) throw new Error("that tray is already loaded");
+  const active = list.find((t) => t.inUse);
   if (!tray.max_nozzle_temp) throw new Error("the tray has no nozzle temperature set");
   // One temperature for the whole change, hot enough for the new filament and the old one.
   const temp = Math.min(
@@ -57,7 +52,7 @@ export async function loadTray(printer: Printer, input: unknown, delayMs?: numbe
       leveling: false,
       timelapse: false,
       smoothPlate: false,
-      slots: [{ t: 0, canvas_id: tray.canvas_id, tray_id: tray.tray_id! }],
+      slots: [{ t: 0, canvas_id: tray.canvas_id, tray_id: tray.tray_id }],
     },
     () => {},
     undefined,

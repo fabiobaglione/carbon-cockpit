@@ -193,9 +193,9 @@ describe("POST /upload", () => {
       headers: { origin },
       body,
     });
-  const target = (printFile = vi.fn(async () => {})) => ({
+  const target = (sendFile = vi.fn(async () => {})) => ({
     snapshot: () => printer([]).snapshot(),
-    printFile,
+    sendFile,
   });
 
   it.each<[string, Request, number]>([
@@ -206,11 +206,11 @@ describe("POST /upload", () => {
   ])("refuses %s", async (_name, request, status) => {
     const t = target();
     expect((await handleUpload(request, t)).status).toBe(status);
-    expect(t.printFile).not.toHaveBeenCalled();
+    expect(t.sendFile).not.toHaveBeenCalled();
   });
 
   it("refuses while the printer is not there", async () => {
-    const offline = { snapshot: () => new NoPrinter().snapshot(), printFile: vi.fn() };
+    const offline = { snapshot: () => new NoPrinter().snapshot(), sendFile: vi.fn() };
     const response = await handleUpload(post("name=a.gcode"), offline);
     expect(await response.json()).toEqual({ error: "cannot start: printer not connected" });
   });
@@ -218,13 +218,25 @@ describe("POST /upload", () => {
   it("answers with one line per step, ending with the error", async () => {
     const t = {
       ...target(),
-      printFile: async (_job: PrintJob, report: (s: Progress) => void) => {
+      sendFile: async (_job: PrintJob, report: (s: Progress) => void) => {
         report({ phase: "checking" });
         throw new Error("boom");
       },
     };
     const response = await handleUpload(post("name=a.gcode"), t);
     expect(await response.text()).toBe('{"phase":"checking"}\n{"error":"boom"}\n');
+  });
+
+  it("is refused at once while another file, such as a filament load, is being sent", async () => {
+    let answer: (response: Response) => void = () => {};
+    vi.stubGlobal("fetch", () => new Promise<Response>((resolve) => (answer = resolve)));
+    const load = printFile(printer([]), job, () => {}, undefined, 0);
+    const t = target();
+    const request = post("name=a.gcode");
+    expect((await handleUpload(request, t)).status).toBe(409);
+    expect(request.bodyUsed).toBe(false);
+    answer(Response.json({ code: "111111" }));
+    await expect(load).rejects.toThrow("refused the upload");
   });
 
   it("takes one file at a time", async () => {

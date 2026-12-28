@@ -36,16 +36,24 @@ export function getPrinter(): Printer {
   return connect(new SdcpPrinter(ip, mainboardId));
 }
 
-/** Saves the printer and, when it changed, replaces the connection with one to it. */
-export function setPrinter(ipInput: unknown, idInput: unknown) {
+/** The printer to switch to, or null to keep the current one; throws on invalid input. */
+export function parsePrinter(ipInput: unknown, idInput: unknown) {
   const current = printerConfig();
   const mainboardId = parseMainboardId(idInput);
   if (mainboardId === null) throw new Error("A mainboard ID has only letters, digits and dashes");
   // No printer yet and none typed is fine.
-  if (ipInput === "" && !current.ip) return;
+  if (ipInput === "" && !current.ip) return null;
   const ip = parseAddress(ipInput);
   if (!ip) throw new Error("Enter an IP address or a hostname, such as 192.168.1.50");
-  if (ip === current.ip && mainboardId === current.mainboardId) return;
+  if (ip === current.ip && mainboardId === current.mainboardId) return null;
+  return { ip, mainboardId };
+}
+
+/** Saves the printer and, when it changed, replaces the connection with one to it. */
+export function setPrinter(ipInput: unknown, idInput: unknown) {
+  const next = parsePrinter(ipInput, idInput);
+  if (!next) return;
+  const { ip, mainboardId } = next;
   savePrinterIp(ip);
   saveMainboardId(mainboardId);
   g[key]?.stop();
