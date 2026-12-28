@@ -6,6 +6,8 @@ const WS_PORT = 3030;
 const DISCOVERY_PORT = 3000;
 const LOG_LIMIT = 200;
 const ERROR_LIMIT = 50;
+const HEARTBEAT_MS = 5000;
+const SILENCE_MS = 15_000;
 
 /**
  * Read-only commands. File list (258) and history (320, 321) are left out on purpose:
@@ -187,23 +189,36 @@ export class SdcpPrinter implements Printer {
     if (!this.#mainboardId) return this.#retry();
     const ws = new WebSocket(`ws://${this.#ip}:${WS_PORT}/websocket`);
     this.#ws = ws;
-    ws.addEventListener("open", () => {
-      void this.request(Cmd.RefreshAttributes).catch(() => {});
-      void this.request(Cmd.RefreshStatus).catch(() => {});
-      // Status is pushed on change; the periodic refresh doubles as the heartbeat.
-      this.#poll = setInterval(() => void this.request(Cmd.RefreshStatus).catch(() => {}), 5000);
-    });
-    ws.addEventListener("message", (event) => this.#onMessage(String(event.data)));
-    ws.addEventListener("error", () => ws.close());
-    ws.addEventListener("close", () => {
+    let heard = Date.now();
+    const drop = () => {
+      if (this.#ws !== ws) return; // already dropped
+      this.#ws = null;
       if (this.#poll) clearInterval(this.#poll);
       for (const [id, p] of this.#pending) {
         clearTimeout(p.timer);
         p.reject(new Error(`the printer closed the connection while handling command ${p.cmd}`));
         this.#pending.delete(id);
       }
+      ws.close();
       this.#retry();
+    };
+    // Status is pushed on change; the periodic refresh doubles as the heartbeat. A printer that
+    // lost power or Wi-Fi often never closes the connection, so silence drops it too.
+    this.#poll = setInterval(() => {
+      if (Date.now() - heard >= SILENCE_MS) return drop();
+      if (ws.readyState === WebSocket.OPEN) void this.request(Cmd.RefreshStatus).catch(() => {});
+    }, HEARTBEAT_MS);
+    ws.addEventListener("open", () => {
+      void this.request(Cmd.RefreshAttributes).catch(() => {});
+      void this.request(Cmd.RefreshStatus).catch(() => {});
     });
+    ws.addEventListener("message", (event) => {
+      if (this.#ws !== ws) return;
+      heard = Date.now();
+      this.#onMessage(String(event.data));
+    });
+    ws.addEventListener("error", () => ws.close());
+    ws.addEventListener("close", drop);
   }
 
   #onMessage(raw: string) {

@@ -2,10 +2,16 @@
 import type { StartMiddleware } from "@solidjs/vite-plugin";
 import { api } from "./server/instance.ts";
 import { handleUpload } from "./server/upload.ts";
+import { hostRefusal } from "./server/origin.ts";
 
-/** The camera, served by the app: an endless response, so it cannot be a server function. */
+/**
+ * Refuses unknown host names for every request. Also serves the camera: an endless response,
+ * so it cannot be a server function.
+ */
 const routes: StartMiddleware = async (event, next) => {
   const { url, signal } = event.request;
+  const refused = hostRefusal(event.request);
+  if (refused) return new Response(refused, { status: 403 });
   const { pathname } = new URL(url);
   // A whole G-code file is too large for a server function.
   if (pathname === "/upload") return handleUpload(event.request, api());

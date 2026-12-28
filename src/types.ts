@@ -42,7 +42,7 @@ export type PrinterSnapshot = {
   attributes: Attributes | null;
   /** What the printer's state allows right now. */
   actions: Action[];
-  /** Addresses whitelisted in the settings to change things. */
+  /** Names whitelisted in the settings, which the app may be opened as. */
   allowedHosts: string[];
   /** The configured mainboard id; "" when it is discovered. */
   mainboardIdSetting: string;

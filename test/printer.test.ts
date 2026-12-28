@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { AckError, SdcpPrinter } from "../src/server/printer.ts";
+import { AckError, Cmd, SdcpPrinter } from "../src/server/printer.ts";
 
 class FakeSocket extends EventTarget {
   static OPEN = 1;
@@ -61,6 +61,32 @@ describe("SdcpPrinter.request", () => {
     await expect(send(128, { Ack: 2 })).rejects.toThrow(
       "the printer refused command 128: file not found (Ack 2)",
     );
+  });
+});
+
+describe("SdcpPrinter heartbeat", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("drops a silent connection, without waiting for close, and reconnects", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("WebSocket", FakeSocket);
+    const printer = new SdcpPrinter("192.0.2.1", "x");
+    printer.start();
+    const first = FakeSocket.last;
+    await vi.advanceTimersByTimeAsync(12_000);
+    const waiting = expect(printer.request(Cmd.Canvas, {}, 60_000)).rejects.toThrow(
+      "closed the connection",
+    );
+    await vi.advanceTimersByTimeAsync(3000);
+    await waiting;
+    expect(printer.snapshot().connected).toBe(false);
+    await vi.advanceTimersByTimeAsync(3000);
+    expect(FakeSocket.last).not.toBe(first);
+    expect(printer.snapshot().connected).toBe(true);
+    printer.stop();
   });
 });
 
