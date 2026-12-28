@@ -345,6 +345,21 @@ body {
   gap: var(--cui-space-3);
 }
 
+/* On a phone the badge and Load go below the name, instead of squeezing it. */
+.slots .slot-head {
+  flex-wrap: wrap;
+}
+.slot-name {
+  flex: 1 1 10rem;
+  min-width: 0;
+}
+.slot-end {
+  display: flex;
+  align-items: center;
+  gap: var(--cui-space-3);
+  margin-left: auto;
+}
+
 .video {
   position: relative;
 }

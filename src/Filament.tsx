@@ -25,7 +25,7 @@ export function CanvasTrays(props: {
           <div class={t.inUse ? "tile slot in-use" : "tile slot"}>
             <div class="slot-head">
               <Dot color={t.filament_color} large />
-              <Stack gap="0" style={{ "min-width": 0 }}>
+              <Stack gap="0" class="slot-name">
                 <Text weight="semibold">
                   Slot {(t.tray_id ?? 0) + 1} · {trayName(t)}
                 </Text>
@@ -33,15 +33,16 @@ export function CanvasTrays(props: {
                   {[t.brand, t.filament_type, range(t)].filter(Boolean).join(" · ")}
                 </Text>
               </Stack>
-              <span class="spacer" />
-              <Badge tone={t.inUse ? "success" : "neutral"}>
-                {t.inUse ? "In use" : t.status ? "Loaded" : "Empty"}
-              </Badge>
-              <LoadButton
-                name={`slot ${(t.tray_id ?? 0) + 1} · ${trayName(t)}`}
-                disabled={!props.canLoad || props.loader.busy() || !t.status || t.inUse}
-                onConfirm={() => props.loader.load(t.canvas_id, t.tray_id ?? 0)}
-              />
+              <div class="slot-end">
+                <Badge tone={t.inUse ? "success" : "neutral"}>
+                  {t.inUse ? "In use" : t.status ? "Loaded" : "Empty"}
+                </Badge>
+                <LoadButton
+                  name={`slot ${(t.tray_id ?? 0) + 1} · ${trayName(t)}`}
+                  disabled={!props.canLoad || props.loader.busy() || !t.status || t.inUse}
+                  onConfirm={() => props.loader.load(t.canvas_id, t.tray_id ?? 0)}
+                />
+              </div>
             </div>
           </div>
         )}

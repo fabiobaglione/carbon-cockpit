@@ -12,7 +12,7 @@ In descending order of trust:
 4. **OpenCentauri**: [community API notes](https://github.com/OpenCentauri/OpenCentauri/blob/main/docs/software/api.md).
 5. **Other clients**: [elegoo-homeassistant](https://github.com/danielcherubini/elegoo-homeassistant), [Centauri-Dashboard](https://github.com/AJMakesStuff/Centauri-Dashboard), [CarbonProxy](https://github.com/c0deirl/CarbonProxy).
 
-"Seen in a source" is not "tested by us". Only upload and start print (`128`, with all options at 0) are proven on our printer.
+"Seen in a source" is not "tested by us". Proven on our printer: upload and start print (`128`, with leveling, plate and timelapse at 0), home and jog (`402`, `401`), a nozzle target (`403`) and `slot_map` with a single `T0` (see [Loading a CANVAS tray](#loading-a-canvas-tray)).
 
 ## Controls
 
@@ -86,7 +86,7 @@ Command 128, then wait up to 30 s for the response with `Cmd: 128` (the default 
 | `Tlp_Switch`         | Timelapse                                          | 0 off, 1 on                                                                              |
 | `slot_map`           | CANVAS only: which tray feeds each tool            | `[{ "t": 0, "canvas_id": 0, "tray_id": 1 }]`. From the printer UI, Orca does not send it |
 
-All 11 logged starts used `0 / 0 / 0` and no `slot_map`. Leveling on, timelapse on, the smooth plate and `slot_map` are not yet seen working on our printer.
+All 11 logged starts used `0 / 0 / 0` and no `slot_map`. Leveling on, timelapse on, the smooth plate and a `slot_map` with several tools are not yet seen working on our printer.
 
 In `slot_map`, `t` is the tool number of the G-code (`T0`, `T2`, ...), with an entry for each tool the file uses, and `tray_id` counts from 0. The printer's own UI numbers `t` by position in the file details it gets from command 260; the tool number is what [OrcaSlicer PR 18178](https://github.com/OrcaSlicer/OrcaSlicer/pull/18178) sends, tried there on a CC1 with a single-filament print. A file that skips a tool number is the case to check.
 

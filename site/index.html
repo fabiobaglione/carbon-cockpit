@@ -48,6 +48,22 @@
     <main class="wrap">
       <section class="feature">
         <div>
+          <h2>Upload and print</h2>
+          <p>
+            Drop a sliced <code>.gcode</code> file, pick the CANVAS tray for each filament and start
+            it, with options for bed leveling, timelapse and build plate.
+          </p>
+        </div>
+        <img
+          loading="lazy"
+          src="assets/print.webp"
+          width="1400"
+          height="1238"
+          alt="The Print page with a file chosen, a CANVAS tray for each filament and the print options."
+        />
+      </section>
+      <section class="feature">
+        <div>
           <h2>Adjust it while it prints</h2>
           <p>
             Set nozzle and bed temperatures, change the three fans, switch the chamber light or pick
@@ -73,21 +89,24 @@
         <img
           loading="lazy"
           src="assets/move.webp"
-          width="1400"
-          height="518"
+          width="1732"
+          height="636"
           alt="Jog pad for X, Y and Z, current position and homing buttons."
         />
       </section>
       <section class="feature">
         <div>
-          <h2>See every CANVAS slot</h2>
-          <p>Material, color and temperature range of each slot, with the one in use marked.</p>
+          <h2>See and load CANVAS slots</h2>
+          <p>
+            Material, color and temperature range of each slot, with the one in use marked. Load a
+            slot into the nozzle while the printer is idle.
+          </p>
         </div>
         <img
           loading="lazy"
           src="assets/filament.webp"
-          width="1400"
-          height="559"
+          width="1412"
+          height="728"
           alt="Four CANVAS slots with their filament, the second in use."
         />
       </section>
@@ -103,8 +122,8 @@
         <img
           loading="lazy"
           src="assets/phone.webp"
-          width="720"
-          height="1558"
+          width="780"
+          height="1688"
           alt="The dashboard on a phone."
         />
       </section>
@@ -157,17 +176,22 @@
             Centauri Carbon only, developed against firmware V1.4.49. The Centauri Carbon 2 is not
             supported.
           </li>
-          <li>It does not slice, upload files or start prints.</li>
+          <li>It does not slice: it prints <code>.gcode</code> files you sliced elsewhere.</li>
           <li>
-            There is no password. Anyone who can open the app can heat the printer and move it, so
-            keep it on a trusted network.
+            Bed leveling, timelapse and the smooth plate options have not been tried on a real
+            printer yet.
+          </li>
+          <li>
+            There is no password. Anyone who can open the app can heat the printer, move it and
+            start prints, so keep it on a trusted network.
           </li>
           <li>
             On firmware V1.4.49 homing can stop and wait for a nozzle temperature. The app shows a
             button to continue. Homing heats the nozzle to 140 °C.
           </li>
           <li>
-            CANVAS slots are read only and based on community protocol notes.
+            CANVAS support is based on community protocol notes. To load a slot the app prints a
+            short file, so the build plate must be empty.
             <a href="https://github.com/fabiobaglione/carbon-cockpit/issues">Report</a> a slot that
             shows up wrong.
           </li>
