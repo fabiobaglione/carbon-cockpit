@@ -1,4 +1,5 @@
 .git
+.agents
 .claude
 .idea
 node_modules
