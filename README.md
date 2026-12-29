@@ -44,7 +44,7 @@ docker compose -f docker/docker-compose.example.yml up -d   # http://<this machi
 
 Each release publishes `ghcr.io/fabiobaglione/carbon-cockpit` for amd64 and arm64. Add `--build` to build from your checkout instead.
 
-Edit [docker/docker-compose.example.yml](docker/docker-compose.example.yml) to set the printer IP or the port. Settings are kept in the `config` volume. **Find my printer** needs `network_mode: host` (Linux only); typing the IP works without it.
+Edit [docker/docker-compose.example.yml](docker/docker-compose.example.yml) to set the printer IP or the port. Settings are kept in the `config` volume. The app runs as UID and GID 1000; set `PUID` and `PGID` to change them (with `docker run`, `--user`). Settings saved under one UID cannot be changed under another until you `chown` the volume. **Find my printer** needs `network_mode: host` (Linux only); typing the IP works without it.
 
 ## Settings and hosting
 
