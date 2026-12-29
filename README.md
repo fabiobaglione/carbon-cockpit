@@ -36,6 +36,16 @@ pnpm build
 pnpm start   # serves the UI and the server functions on PORT (default 3000)
 ```
 
+## Docker
+
+```sh
+docker compose -f docker/docker-compose.example.yml up -d   # http://<this machine>:3000
+```
+
+Each release publishes `ghcr.io/fabiobaglione/carbon-cockpit` for amd64 and arm64. Add `--build` to build from your checkout instead.
+
+Edit [docker/docker-compose.example.yml](docker/docker-compose.example.yml) to set the printer IP or the port. Settings are kept in the `config` volume. **Find my printer** needs `network_mode: host` (Linux only); typing the IP works without it.
+
 ## Settings and hosting
 
 The app runs as a web server or as a desktop app. In both, the server or app process connects to the printer, so the printer IP is the one reachable from that machine.
