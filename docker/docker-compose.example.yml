@@ -10,6 +10,8 @@ services:
     image: ghcr.io/fabiobaglione/carbon-cockpit:latest
     restart: unless-stopped
     init: true
+    # Who the app runs as; set PUID and PGID to change it.
+    user: "${PUID:-1000}:${PGID:-1000}"
     ports:
       - "3000:3000" # "127.0.0.1:3000:3000" behind a reverse proxy on this machine
     environment:
