@@ -58,7 +58,7 @@ What you save in **Settings** goes to `config.json` on that machine (`~/.config/
 - A server outside your home network needs a route to the printer, such as a VPN. Set the mainboard ID if discovery does not get through.
 - A proxy must accept large request bodies for printing (nginx: `client_max_body_size 512m`).
 - Behind a proxy, pass the original `Host` header and list your domain in `ALLOWED_HOSTS`. The app must be at the root of its domain, not under a path. HTTP/2 avoids the browser's limit of about 6 connections, as each open camera holds one.
-- In a container, mount a volume on the config folder, or saved settings are lost with it.
+- In a container, mount a volume on the config folder (`/data` in the [Docker image](#docker)), or saved settings are lost with it.
 
 **Desktop app.** **Settings → Share on my network** serves the app to other devices on a port you choose (3000 by default) and shows the address. Anyone on that network can control the printer. Sharing stops when you quit the app.
 

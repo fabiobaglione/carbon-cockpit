@@ -34,7 +34,7 @@ Carbon Cockpit puts your Elegoo Centauri Carbon on one screen: the print, the ca
 
 **Install**
 
-Download it from the website for Linux, macOS or Windows, open Settings and enter the printer's IP address. To use it from a phone, run the server version on a computer at home and open it in the phone's browser.
+Download it from the website for Linux, macOS or Windows, open Settings and enter the printer's IP address. To use it from a phone, run the server version or the Docker image on a computer at home and open it in the phone's browser.
 
 **Limits**
 
