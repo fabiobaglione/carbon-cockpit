@@ -1,0 +1,26 @@
+# docker compose -f docker/docker-compose.example.yml up -d
+# Add --build to build from this checkout instead of pulling the released image.
+
+name: carbon-cockpit
+services:
+  carbon-cockpit:
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+    image: ghcr.io/fabiobaglione/carbon-cockpit:latest
+    restart: unless-stopped
+    init: true
+    ports:
+      - "3000:3000" # "127.0.0.1:3000:3000" behind a reverse proxy on this machine
+    environment:
+      # Or leave empty and set it in Settings, which wins over this.
+      PRINTER_IP: ""
+      # PRINTER_MAINBOARD_ID: ""
+      # ALLOWED_HOSTS: "nas.lan"
+    volumes:
+      - config:/data
+    # Linux only, for "Find my printer" (UDP broadcast): replaces `ports` above.
+    # network_mode: host
+
+volumes:
+  config:

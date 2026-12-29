@@ -36,6 +36,16 @@ pnpm build
 pnpm start   # serves the UI and the server functions on PORT (default 3000)
 ```
 
+## Docker
+
+```sh
+docker compose -f docker/docker-compose.example.yml up -d   # http://<this machine>:3000
+```
+
+Each release publishes `ghcr.io/fabiobaglione/carbon-cockpit` for amd64 and arm64. Add `--build` to build from your checkout instead.
+
+Edit [docker/docker-compose.example.yml](docker/docker-compose.example.yml) to set the printer IP or the port. Settings are kept in the `config` volume. **Find my printer** needs `network_mode: host` (Linux only); typing the IP works without it.
+
 ## Settings and hosting
 
 The app runs as a web server or as a desktop app. In both, the server or app process connects to the printer, so the printer IP is the one reachable from that machine.
@@ -48,7 +58,7 @@ What you save in **Settings** goes to `config.json` on that machine (`~/.config/
 - A server outside your home network needs a route to the printer, such as a VPN. Set the mainboard ID if discovery does not get through.
 - A proxy must accept large request bodies for printing (nginx: `client_max_body_size 512m`).
 - Behind a proxy, pass the original `Host` header and list your domain in `ALLOWED_HOSTS`. The app must be at the root of its domain, not under a path. HTTP/2 avoids the browser's limit of about 6 connections, as each open camera holds one.
-- In a container, mount a volume on the config folder, or saved settings are lost with it.
+- In a container, mount a volume on the config folder (`/data` in the [Docker image](#docker)), or saved settings are lost with it.
 
 **Desktop app.** **Settings → Share on my network** serves the app to other devices on a port you choose (3000 by default) and shows the address. Anyone on that network can control the printer. Sharing stops when you quit the app.
 

@@ -1,0 +1,14 @@
+.git
+.agents
+.claude
+.idea
+node_modules
+dist
+release
+.env
+.env.*
+*.log
+.data
+.dev
+.verify
+HANDOFF.md
