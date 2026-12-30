@@ -38,13 +38,32 @@ pnpm start   # serves the UI and the server functions on PORT (default 3000)
 
 ## Docker
 
+Each release publishes `ghcr.io/fabiobaglione/carbon-cockpit` for amd64 and arm64.
+
 ```sh
 docker compose -f docker/docker-compose.example.yml up -d   # http://<this machine>:3000
 ```
 
-Each release publishes `ghcr.io/fabiobaglione/carbon-cockpit` for amd64 and arm64. Add `--build` to build from your checkout instead.
+Or without Compose or a checkout:
 
-Edit [docker/docker-compose.example.yml](docker/docker-compose.example.yml) to set the printer IP or the port. Settings are kept in the `config` volume. The app runs as UID and GID 1000; set `PUID` and `PGID` to change them (with `docker run`, `--user`). Settings saved under one UID cannot be changed under another until you `chown` the volume. **Find my printer** needs `network_mode: host` (Linux only); typing the IP works without it.
+```sh
+docker run -d --init --restart unless-stopped -p 3000:3000 -v carbon-cockpit:/data ghcr.io/fabiobaglione/carbon-cockpit
+```
+
+- **Printer:** enter its IP in **Settings**, or set `PRINTER_IP` ([docker/docker-compose.example.yml](docker/docker-compose.example.yml), or `-e` with `docker run`). **Find my printer** needs `network_mode: host` (`--network host`, Linux only).
+- **Access:** there is no login, and the commands above open port 3000 to your network (Docker bypasses `ufw`). To keep it to this machine, publish `127.0.0.1:3000:3000`.
+- **Settings:** kept in the volume mounted on `/data`.
+- **User:** the app runs as UID and GID 1000. With Compose, set `PUID` and `PGID` in your shell or in `docker/.env`; with `docker run`, use `--user 1234:5678`.
+- **Update:** `docker compose -f docker/docker-compose.example.yml pull`, then `up -d` again. Add `--build` to `up` to build from your checkout instead.
+
+**`EACCES: permission denied` when saving:** the app's user cannot write to `/data`, usually a folder from your machine or a volume first used under another UID. Give it to that user, with the UID and GID the app runs as:
+
+```sh
+sudo chown -R 1000:1000 ./data   # a folder mounted as ./data:/data
+docker run --rm -v carbon-cockpit_config:/data alpine chown -R 1000:1000 /data   # the Compose volume
+```
+
+With `docker run` as above, the volume is named `carbon-cockpit`.
 
 ## Settings and hosting
 
