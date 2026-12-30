@@ -13,40 +13,42 @@ Text and images for [printables.com/app](https://www.printables.com/app) → **A
 
 ## Summary
 
-Watch and control your Elegoo Centauri Carbon from your computer or phone. Free and open source.
+Your Elegoo Centauri Carbon on your computer or phone: watch the print, pause it, start the next one. Free and open source.
 
 ## Description
 
-Carbon Cockpit puts your Elegoo Centauri Carbon on one screen: the print, the camera and the controls. It connects over your local network and needs no account.
+Check on your print from the sofa. Carbon Cockpit puts your Elegoo Centauri Carbon on one screen, with the camera, the progress and the controls side by side. It stays on your home network and needs no account.
 
-**Features**
+**What you can do**
 
-- Print progress, layer, time left, finish time and camera
-- Upload a G-code file and start it, with bed leveling, timelapse and build plate options
-- Choose the CANVAS tray for each filament of a print
-- Pause, resume, stop and the four speed modes
-- Nozzle and bed temperature, three fans, chamber light
-- Homing and jogging in 0.1 to 50 mm steps
-- Material, color and temperature range of each CANVAS slot
-- Load a CANVAS slot into the nozzle
-- Printer details, printer errors and a log of the raw messages
-- Find the printer on your network
+- See how your print is going: camera, time left and when it will finish
+- Pause, resume or stop it, and change the speed
+- Send a sliced file to the printer and start it
+- Pick which color goes where when you print with the CANVAS
+- See what is loaded in each CANVAS slot, and load one into the nozzle
+- Set temperatures, fans and the light
+- Home and move the print head and bed
 
-**Install**
+**Getting started**
 
-Download it from the website for Linux, macOS or Windows, open Settings and enter the printer's IP address. To use it from a phone, run the server version or the Docker image on a computer at home and open it in the phone's browser.
+1. Download it for Windows, macOS or Linux from the website.
+2. Open it and go to **Settings**.
+3. Press **Find my printer**, or type your printer's IP address.
 
-**Limits**
+Want it on your phone? Turn on **Settings → Share on my network** and open the address it shows. If you have a home server, there is a Docker image too.
 
-- Centauri Carbon only, developed against firmware V1.4.49. The Centauri Carbon 2 is not supported.
-- It does not slice: it prints `.gcode` files you sliced elsewhere.
+**Good to know**
+
+- It is made for the Centauri Carbon, and tested with firmware V1.4.49. The Centauri Carbon 2 is not supported.
+- It is not a slicer: slice your model as usual, then send the `.gcode` file.
+- There is no password, so anyone on your network who can open it can control the printer. Keep it on a network you trust.
+- Windows and macOS will warn you the first time you open it, because the app is not signed.
+- Before loading a CANVAS slot, clear the build plate: the app runs a short print to do it.
+- If homing pauses to ask for a nozzle temperature, press the button the app shows to continue.
 - Bed leveling, timelapse and the smooth plate options have not been tried on a real printer yet.
-- There is no password. Anyone who can open the app can heat the printer, move it and start prints, so keep it on a trusted network.
-- The macOS and Windows builds are not signed, so the system warns on the first launch.
-- On firmware V1.4.49 homing can stop and wait for a nozzle temperature. The app shows a button to continue.
-- CANVAS support is based on community protocol notes. Loading a slot prints a short file, so the build plate must be empty. Watch the first multi-color print and tell me if a slot is wrong.
+- CANVAS support is new, so keep an eye on your first multi-color print and tell me if a color is wrong.
 
-Source (MIT): https://github.com/fabiobaglione/carbon-cockpit
+Free and open source (MIT): https://github.com/fabiobaglione/carbon-cockpit
 
 Screenshots use sample data and the camera image is a drawing. Not affiliated with or endorsed by Elegoo.
 
